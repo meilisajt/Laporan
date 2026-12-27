@@ -34,8 +34,9 @@ async function api(body){
   if(!r.ok)throw Error(r.pesan);D=r.data;tgl=tgl||D.info[0];draw();return true}
  catch(e){const t=e.message==='Failed to fetch'?'Tidak bisa menghubungi Apps Script. Cek deployment: Who has access harus Anyone.':e.message,el=$('#err');el?el.textContent=t:alert(t)}finally{M.style.opacity=1}
 }
-function login(){M.innerHTML='<h2>Masuk</h2><input id=p type=password placeholder=Password> <button class=pri id=go>Masuk</button><p id=err class=Merah></p>';
- $('#go').onclick=()=>{pw=$('#p').value.trim();$('#err').textContent='Memeriksa…';api({})};$('#p').onkeydown=e=>e.key==='Enter'&&$('#go').click()}
+function login(){M.innerHTML='<h2>Masuk</h2><input id=p type=password placeholder=Password autocomplete=off autofocus> <button class=pri id=go>Masuk</button> <button id=alt>Isi lewat dialog</button><p id=err class=Merah></p>';
+ $('#p').focus();$('#alt').onclick=()=>{const v=prompt('Password');if(v){pw=v.trim();$('#err').textContent='Memeriksa…';api({})}};
+ $('#go').onclick=()=>{pw=$('#p').value.trim();$('#err').textContent='Memeriksa…';api({})};$('#p').onkeydown=e=>{if(e.key==='Enter')$('#go').click()}}
 
 function views(){
  const tg=sum(D.bulanan.map(r=>r[2])),ps=sum(D.bulanan.map(r=>r[5]));
