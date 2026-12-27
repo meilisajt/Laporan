@@ -18,7 +18,7 @@ form{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24p
 <nav></nav><main></main>
 <script>
 const URL_API='https://script.google.com/macros/s/AKfycbyAy9jlU2YhL-aX-EGXKZVIXoOWU1waJl9Oa5Xu8_ikN0pOwvFRZ5RnkW5-fY7y_nj7/exec';
-let D,pw='',tab='Ringkasan',mg=0,tgl='',sl=0,tk=0,th=new Date().toLocaleDateString('sv');
+let D,pw='',tab='Dashboard',per='bulan',dr='',sp='',op='rekon',mg=0,tgl='',sl=0,tk=0,th=new Date().toLocaleDateString('sv');
 const $=s=>document.querySelector(s),M=$('main');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rp=v=>typeof v==='number'?Math.round(v).toLocaleString('id-ID'):'–';
@@ -54,8 +54,39 @@ const f=(n,l,t='text')=>`<label>${l}<input name=${n} type=${t}></label>`;
 const form=(jenis,isi)=>`<form data-jenis=${jenis}>${isi}<button class=pri>Simpan</button></form>`;
 const pilihMg=()=>`<p><select id=mg>${[1,2,3,4].map((n,i)=>`<option value=${i} ${i==mg?'selected':''}>Minggu ${n}</option>`).join('')}</select></p><br>`;
 
+const iso=d=>d.toISOString().slice(0,10);
+function rentang(){
+ const a=new Date((dr||D.info[0])+'T00:00Z'),y=a.getUTCFullYear(),m=a.getUTCMonth(),n=a.getUTCDate(),U=(b,h)=>iso(new Date(Date.UTC(y,b,h)));
+ if(per=='hari')return[iso(a),iso(a)];
+ if(per=='minggu'){const w=Math.min(3,(n-1)/7|0);return[U(m,w*7+1),w<3?U(m,w*7+7):U(m+1,0)]}
+ if(per=='kuartal'){const q=(m/3|0)*3;return[U(q,1),U(q+3,0)]}
+ if(per=='rentang')return[iso(a),sp||iso(a)];
+ return[U(m,1),U(m+1,0)]}
+const data=()=>{const[a,b]=rentang();return D.arsip.concat(D.harian).filter(r=>r[1]>=a&&r[1]<=b)};
+const filter=()=>{const[a,b]=rentang();return `<p><select id=per>${['hari','minggu','bulan','kuartal','rentang'].map(x=>`<option ${x==per?'selected':''}>${x}</option>`).join('')}</select> <input type=date id=dr value=${dr||D.info[0]}> ${per=='rentang'?`sampai <input type=date id=sp value=${b}>`:''} <span>${a} s/d ${b}</span></p><br>`};
+function dash(){
+ const x=data(),[a,b]=rentang(),net=r=>(+r[3]||0)-(+r[7]||0);
+ let porsi=0;for(let d=new Date(a+'T00:00Z');iso(d)<=b;d.setUTCDate(d.getUTCDate()+1))porsi+=1/new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
+ const tg=D.master.map(r=>r[2]*porsi),T=sum(tg),N=sum(x.map(net)),ik=sum(x.map(r=>r[6])),kotor=sum(x.map(r=>r[3]));
+ const baris=(nama,cocok,t)=>{const y=x.filter(cocok),p=sum(y.map(net)),o=sum(y.map(r=>r[4])),v=sum(y.map(r=>r[5])),i=sum(y.map(r=>r[6]));return[esc(nama),t,p,pc(t?p/t:0),o,pc(v?o/v:''),i?(sum(y.map(r=>r[3]))/i).toFixed(1):'–']};
+ const head=['Target periode','Omzet bersih','%','Order','Konversi','ROAS'];
+ const hari=[...new Set(x.map(r=>r[1]))].sort().map(t=>[t,sum(x.filter(r=>r[1]===t).map(net))]),max=Math.max(1,...hari.map(h=>h[1]));
+ return `<div class=k><div><b>${rp(N)}</b><span>Omzet bersih (isian admin)</span></div><div><b>${pc(T?N/T:0)}</b><span>dari target ${rp(T)}</span></div><div><b>${rp(sum(x.map(r=>r[4])))}</b><span>Order</span></div><div><b>${ik?(kotor/ik).toFixed(1):'–'}</b><span>ROAS</span></div></div>`
+ +`<div style="display:flex;align-items:flex-end;gap:2px;height:120px;margin-bottom:24px">${hari.map(h=>`<i title="${h[0]}: ${rp(h[1])}" style="flex:1;max-width:32px;background:var(--acc);height:${Math.max(0,h[1])/max*100}%"></i>`).join('')}</div>`
+ +tabel(['Toko',...head],D.toko.map((t,i)=>baris(t,r=>r[2]===t,tg[i])))
+ +tabel(['Sales',...head],[...new Set(D.sales)].map(n=>baris(n,r=>D.sales[D.toko.indexOf(r[2])]===n,sum(tg.filter((_,i)=>D.sales[i]===n)))))}
+const kunci=u=>String(u||'').trim().replace(/([?&])(share_from|smtt|fromSource|utm_[a-z]+)=[^&#]*/gi,'$1').replace(/&{2,}/g,'&').replace(/\?&/,'?').replace(/[?&\/]+$/,'');
+function links(){
+ const pakai={};D.arsip.concat(D.harian).forEach(r=>[r[12],r[13]].map(kunci).filter(Boolean).forEach(u=>pakai[u]=(pakai[u]||0)+1));
+ const sel=u=>!u?'<span class=Merah>Belum diisi</span>':`${/^https?:/i.test(u)?`<a href="${esc(u)}" target=_blank rel=noopener>Buka</a>`:esc(u)} ${pakai[kunci(u)]>1?'<b class=Merah>Dipakai berulang</b>':''}`;
+ const x=data(),ada=new Set(x.map(r=>r[2]));
+ return tabel(['Tanggal','Sales','Toko','Video','Flash sale'],x.map(r=>[r[1],esc(r[11]),esc(r[2]),sel(r[12]),sel(r[13])]).concat(D.toko.map((t,i)=>ada.has(t)?null:['–',esc(D.sales[i]),esc(t),sel(''),sel('')]).filter(Boolean)))}
+const GRID={rekon:['Rekonsiliasi',['Sistem M1','Sistem M2','Sistem M3','Sistem M4','Koreksi final']],jete:['Laporan JETE',['JETE M1','JETE M2','JETE M3','JETE M4','Koreksi final']],bulanan:['Bulanan',['Omzet bulan lalu','Evaluasi','Rekomendasi']],mingguan:['Mingguan',['Analisis masalah','Rencana minggu depan']]};
+const grid=()=>`<p><select id=op>${Object.keys(GRID).map(k=>`<option value=${k} ${k==op?'selected':''}>${GRID[k][0]}</option>`).join('')}</select> <button class=pri id=sg>Simpan perubahan</button></p><br>`
+ +tabel(['Toko',...GRID[op][1]],D.toko.map((t,i)=>[esc(t),...GRID[op][1].map((l,j)=>`<input data-s="${i},${j}" aria-label="${l}" style="width:100%" value="${esc(D.manual[op][j][i])}">`)]));
+
 function draw(){
- $('nav').innerHTML=['Ringkasan','Input harian','Rekonsiliasi','Koreksi harian','Target','Presentasi'].map(t=>`<button class="${t==tab?'on':''}">${t}</button>`).join('');
+ $('nav').innerHTML=['Dashboard','Ringkasan','Input harian','Input operator','Link promosi','Rekonsiliasi','Koreksi harian','Target','Presentasi'].map(t=>`<button class="${t==tab?'on':''}">${t}</button>`).join('');
  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.textContent;draw()});
  const v=views();let h=`<h2>${tab}</h2>`;
  if(tab=='Ringkasan')h+=v.ringkas+v.toko+'<h2>Performa sales</h2>'+v.sales;
@@ -65,13 +96,20 @@ function draw(){
   h+=x?tabel(['Isian','Nilai'],['Omzet kotor','Order','Pengunjung','Biaya iklan','Pesanan batal','Kendala','Butuh bantuan','Produk habis'].map((l,j)=>[l,typeof x[j+3]=='number'?x[j+3]:esc(x[j+3])]))
    :form('harian',`<input type=hidden name=toko value=${tk}><input type=hidden name=tanggal value=${th}>`+f('omzet','Omzet kotor')+f('batal','Pesanan batal (Rp)')+f('order','Jumlah order')+f('pengunjung','Pengunjung')+f('iklan','Biaya iklan')+f('kendala','Kendala')+f('support','Butuh bantuan')+f('stok','Produk habis')+f('video','Link video')+f('videoFile','atau file video','file')+f('flash','Link flash sale')+f('flashFile','atau bukti flash sale','file'));
   h+='</section></div>'}
- if(tab=='Rekonsiliasi')h+=pilihMg()+form('rekon',pilih()+f('nilai','Omzet bersih sistem'))+v.rekon+'<h2>JETE</h2>'+form('jete',pilih()+f('nilai','Omzet JETE sistem'))+v.jete;
+ if(tab=='Rekonsiliasi')h+=pilihMg()+v.rekon+'<h2>JETE</h2>'+v.jete;
+ if(tab=='Dashboard')h+=filter()+dash();
+ if(tab=='Link promosi')h+=filter()+links();
+ if(tab=='Input operator')h+=grid();
  if(tab=='Koreksi harian')h+=`<p><input id=tg type=date value=${tgl}></p><br>`+form('koreksi',pilih()+f('nilai','Omzet bersih sistem')+f('catatan','Catatan'))+tabel(['Toko','Admin','Sistem','Selisih','Status','Catatan'],D.koreksi.filter(r=>r[0]==tgl).map(r=>[esc(r[1]),r[2],r[3],r[4],`<span class="${esc(r[6])}">${esc(r[6])}</span>`,esc(r[7])]));
  if(tab=='Target')h+=form('target',pilih()+f('all','Target All Brand')+f('jete','Target JETE'))+tabel(['Toko','All Brand','JETE'],D.master.map(r=>[esc(r[1]),r[2],r[3]]));
  if(tab=='Presentasi')h+='<p><button class=pri id=mulai>Mulai layar penuh</button> Panah kiri/kanan untuk pindah, Esc untuk keluar.</p><br>'+pilihMg()+'<div id=slide></div>';
  M.innerHTML=h;
  const d=$('#th');if(d)d.onchange=()=>{th=d.value;draw()};
  M.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{tk=+b.dataset.i;draw()});
+ ['per','dr','sp'].forEach(id=>{const e=$('#'+id);if(e)e.onchange=()=>{if(id=='per')per=e.value;else if(id=='dr')dr=e.value;else sp=e.value;draw()}});
+ const o=$('#op');if(o)o.onchange=()=>{op=o.value;draw()};
+ const sg=$('#sg');if(sg)sg.onclick=async()=>{const sel=[...M.querySelectorAll('[data-s]')].filter(e=>e.value!==e.defaultValue).map(e=>[...e.dataset.s.split(',').map(Number),e.value]);
+  if(!sel.length)return alert('Belum ada yang diubah');sg.disabled=true;if(await api({aksi:'simpan',jenis:'grid',grid:op,sel}))alert(sel.length+' sel tersimpan');else sg.disabled=false};
  const g=$('#mg');if(g)g.onchange=()=>{mg=+g.value;draw()};
  const t=$('#tg');if(t)t.onchange=()=>{tgl=t.value;draw()};
  M.querySelectorAll('form').forEach(el=>el.onsubmit=async e=>{e.preventDefault();
