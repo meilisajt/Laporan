@@ -12,7 +12,7 @@ const admin=()=>D.user.role!=='SALES';
 function pesan(t,gagal){const x=document.createElement('div');x.className='toast'+(gagal?' beda':'');x.setAttribute('role','status');x.textContent=t;document.body.append(x);setTimeout(()=>x.remove(),3500)}
 let sibuk=0;
 async function call(a,data={}){
-  if(!['data','login','log','logout','gantiPassword'].includes(a))data={...data,muat:{bulan,...rentang}};
+  if(!['data','kinerja','login','log','logout','gantiPassword'].includes(a))data={...data,muat:{bulan,...rentang}};
   sibuk++;$('#load').hidden=false;document.activeElement?.blur();
   try{
     const r=await(await fetch(api,{method:'POST',body:JSON.stringify({aksi:a,token,data})})).json();

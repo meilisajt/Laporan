@@ -162,6 +162,7 @@ function halamanLink(){
   setTimeout(()=>{$('#cari').oninput=e=>document.querySelectorAll('#link tr+tr').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(e.target.value.toLowerCase()))});
   return atas+`<h2 class="seksi">Semua link</h2>${filter()}<div class="c" id="link"><input id="cari" placeholder="Cari toko atau sales">${tbl(['Tanggal','Toko','Sales','Video','Flash sale'],[...D.laporan].sort((a,b)=>b.tanggal_data.localeCompare(a.tanggal_data)).map(l=>[tg(l.tanggal_data),esc(toko(l.toko_kode)),esc(namaUser(l.diinput_oleh)),link(l.link_video,'Buka video'),link(l.link_flash_sale,'Buka flash sale')]))}</div>`;
 }
+const ajukan=()=>form('Buat pengajuan',[['toko_kode','Toko','select','',opsiToko()],['tanggal_data','Tanggal data yang telat','date'],['alasan','Alasan','area']],'ajukan');
 const halaman={
   Dashboard:['chart-line',dashboard],
   Laporan:['pen-to-square',()=>`<h1>Laporan saya</h1><p>${on(()=>lapor(D.toko[0]?.toko_kode,D.toko[0]?.hari_ini),'Isi laporan','p')}</p><div class="c">${tbl(['Tanggal','Toko','Omzet kotor','Link','Diinput',''],[...D.laporan].reverse().map(l=>[tg(l.tanggal_data),esc(toko(l.toko_kode)),rb(l.omset_kotor),link(l.link_video,'Video')+' | '+link(l.link_flash_sale,'Flash sale'),esc(l.diinput_oleh+', '+l.waktu_input),on(()=>lapor(l.toko_kode,l.tanggal_data),'Ubah')]))}</div>`],
