@@ -9,6 +9,7 @@ const toko=k=>(D.toko.find(t=>t.toko_kode===k)||{nama_toko:k}).nama_toko;
 const link=(u,l)=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`:'-';
 const admin=()=>D.user.role!=='SALES';
 
+function pesan(t,gagal){const x=document.createElement('div');x.className='toast'+(gagal?' beda':'');x.setAttribute('role','status');x.textContent=t;document.body.append(x);setTimeout(()=>x.remove(),3500)}
 let sibuk=0;
 async function call(a,data={}){
   if(!['data','login','log','logout','gantiPassword'].includes(a))data={...data,muat:{bulan,...rentang}};
@@ -16,13 +17,13 @@ async function call(a,data={}){
   try{
     const r=await(await fetch(api,{method:'POST',body:JSON.stringify({aksi:a,token,data})})).json();
     if(!r.ok){if(/Sesi habis/.test(r.pesan))keluar();throw Error(r.pesan)}
-    if(data.muat){D=r.data.data;bulan=D.bulan;return r.data.hasil}
+    if(data.muat){D=r.data.data;bulan=D.bulan;pesan('Tersimpan');return r.data.hasil}
     return r.data;
   }finally{if(!--sibuk)$('#load').hidden=true}
 }
 async function muat(){
   try{D=await call('data',{bulan,...rentang});bulan=D.bulan;render()}
-  catch(e){if(!token)return;if(D)alert(e.message);else $('#m').innerHTML=`<p>${esc(e.message)}</p><button onclick="muat()">Coba lagi</button>`}
+  catch(e){if(!token)return;if(D)pesan(e.message,1);else $('#m').innerHTML=`<p>${esc(e.message)}</p><button onclick="muat()">Coba lagi</button>`}
 }
 function keluar(){token=null;D=null;sessionStorage.clear();$('#d').close();$('#h').hidden=true;login()}
 function login(){
