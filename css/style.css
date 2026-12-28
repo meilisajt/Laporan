@@ -1,5 +1,5 @@
 :root{--red:#d40000;--bg:#f6f7fb;--card:#fff;--ink:#1b1f29;--mut:#6b7280;--line:#e8eaf0}
-*{box-sizing:border-box}body{margin:0;font:15px/1.45 Barlow,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
 #h{position:fixed;inset:0 auto 0 0;width:220px;background:var(--card);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;z-index:2}
 #h b{font-size:20px;color:var(--red);padding:0 10px 16px}#h button{border:0;text-align:left}#h button i{width:26px}#h .on{background:#fdecec;color:var(--red);font-weight:700}#h .end{margin-top:auto}
 #h:not([hidden])~main{margin-left:220px}main{padding:24px;animation:in .3s}@keyframes in{from{opacity:0;transform:translateY(8px)}}
@@ -20,3 +20,11 @@ dialog{width:min(560px,94vw);border:0;border-radius:14px;box-shadow:0 20px 60px 
 #load i{width:46px;height:46px;border:5px solid #fff;border-top-color:var(--red);border-radius:50%;animation:putar .8s linear infinite!important}@keyframes putar{to{transform:rotate(360deg)}}
 .isian{max-width:760px;animation:in .25s}.isian form{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 16px}.isian h1,.penuh{grid-column:1/-1}.isian form .p{justify-self:start}
 .baris{display:flex;gap:8px;margin-top:8px;align-items:center}.baris select{flex:1}
+.seksi{margin:30px 0 12px;padding-top:18px;border-top:2px solid var(--line);font-size:19px}
+.klik{cursor:pointer;border-radius:8px;padding:8px;margin:4px -8px}.klik:hover{background:#fdecec}
+.rk{display:grid;grid-template-columns:1fr minmax(200px,300px);gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}.rk input{width:100%;text-align:right}.rk input.ubah{border-color:var(--red);background:#fff7f7}
+.sel{display:block;font-size:13px;text-align:right}.ok{color:#168653}.beda{color:#c83b3b}
+.lengket{position:sticky;bottom:0;padding:12px 0;background:var(--bg);text-align:right}button:disabled{opacity:.5}
+.toast{position:fixed;right:16px;top:16px;z-index:20;background:#168653;color:#fff;padding:12px 18px;border-radius:8px}.toast.beda{background:#c83b3b;color:#fff}
+.baris span{flex:1}#h .menu{display:none}
+@media(max-width:760px){#h{top:auto;bottom:0;position:fixed;left:0;right:0;flex-direction:row;flex-wrap:wrap;overflow:visible;border-top:1px solid var(--line)}#h>button{flex:1;min-height:48px;font-size:12px;text-align:center}#h button i{display:block;width:auto}#h .menu{display:block}#h .lain{display:none}#h.buka .lain{display:block;flex:1 0 33%}main{padding-bottom:90px}.rk{grid-template-columns:1fr}.lengket{bottom:64px}}
