@@ -33,6 +33,7 @@ function dashboard(){
   const jt=jml(R,'jete'),jtt=jml(R,'target_jete');
   const baris=(r,a,b)=>`<div class="klik" title="Klik untuk rincian" data-a="${aksi.push(()=>rinci(toko(r.toko_kode),r.rows))-1}"><b>${esc(toko(r.toko_kode))}</b>${progres(a,b)}</div>`;
   return `<h1>Halo, ${esc(D.user.nama)}</h1><small>${tg(dari)} sampai ${tg(sampai)}</small>
+  ${perluTindakan()?`<div class="c ingat">${admin()?perluTindakan()+' pengajuan menunggu keputusan Anda.':perluTindakan()+' pengajuan disetujui dan belum diisi.'} ${on(()=>{tab='Pengajuan';render()},'Buka','p')}</div>`:''}
   ${filter()}<h2 class="seksi">Ringkasan</h2>
   <div class="g">${kartu('sack-dollar','Omzet bersih',rp(bersih),per_('Omzet bersih',r=>rp(r.n)),'Omzet kotor dikurangi pesanan batal')}${kartu('bullseye','Capaian target',pc(bagi(bersih,jml(R,'target'))),per_('Capaian',r=>pc(bagi(r.n,r.target))),'Omzet bersih dibanding target periode')}${kartu('bag-shopping','Order',rb(order),per_('Order',r=>rb(jml(r.rows,'jumlah_order'))),'Jumlah pesanan')}${kartu('clock','Belum lapor',belum.length,daftar,'Tanggal yang belum ada laporannya')}</div>
   <div class="g">${kartu('receipt','Rata-rata per order',rp(Math.round(bagi(kotor,order))),per_('Rata-rata',r=>rp(Math.round(bagi(jml(r.rows,'omset_kotor'),jml(r.rows,'jumlah_order'))))),'Omzet kotor dibagi order')}${kartu('users','Konversi',pc(bagi(order,jml(L,'pengunjung'))),per_('Konversi',r=>pc(bagi(jml(r.rows,'jumlah_order'),jml(r.rows,'pengunjung')))),'Order dibagi pengunjung')}${kartu('bullhorn','ROAS',bagi(kotor,jml(L,'biaya_iklan')).toFixed(1),per_('ROAS',r=>bagi(jml(r.rows,'omset_kotor'),jml(r.rows,'biaya_iklan')).toFixed(1)),'Omzet kotor dibagi biaya iklan')}</div>
@@ -87,9 +88,9 @@ function cerita(l){
   if(l.aksi==='EDIT_MANUAL')return `${siapa} mengubah spreadsheet, sheet ${esc(l.sheet)} sel ${esc(id)}<br>${ab(nilai(urai(l.sebelum)),nilai(urai(l.sesudah)))}`;
   if(l.aksi==='ATUR_SALES')return `${siapa} mengubah sales ${t}<br>${ab(orang(a.sales),orang(b.sales))}`;
   const kerja={LOGIN:'masuk ke aplikasi',LOGOUT:'keluar dari aplikasi',LOGIN_GAGAL:'gagal masuk',GANTI_PASSWORD:'mengganti password',RESET_PASSWORD:'mereset password '+esc(id),DUMMY:'membuat data dummy',
-    CABUT:`melepas ${esc(kedua)} dari ${t}`,TUGASKAN:`menugaskan ${esc(kedua)} ke ${t}`,AJUKAN:'mengajukan isian susulan '+t,SETUJUI:'menyetujui pengajuan',TOLAK:'menolak pengajuan'}[l.aksi];
+    CABUT:`melepas ${esc(kedua)} dari ${t}`,TUGASKAN:`menugaskan ${esc(kedua)} ke ${t}`,AJUKAN:'mengajukan isian susulan '+t,BATAL_AJUAN:'membatalkan pengajuan '+esc(toko(a.toko_kode))+' '+esc(a.tanggal_data),SETUJUI:'menyetujui pengajuan',TOLAK:'menolak pengajuan'}[l.aksi];
   if(kerja)return `${siapa} ${kerja}`;
-  const apa={Laporan:'laporan',Rekonsiliasi:'koreksi mingguan',Target:'target',Pengguna:'akun',Hari_Libur:'hari libur',Toko:'data toko'}[l.sheet]||l.sheet;
+  const apa={Laporan:'laporan',Rekonsiliasi:'koreksi mingguan',Target:'target',Pengguna:'akun',Hari_Libur:'hari libur',Pengajuan:'pengajuan',Pengaturan:'standar KPI',Toko:'data toko'}[l.sheet]||l.sheet;
   const tgl=b.tanggal_data||(b.periode?b.periode+' '+String(b.bulan).slice(0,7):'');
   const beda=Object.keys(KATA).filter(x=>x in b&&String(a[x]??'')!==String(b[x])).map(x=>`<br>${KATA[x]}: ${ab(nilai(a[x]),nilai(b[x]))}`).join('');
   return `${siapa} ${{BUAT:'mengisi',UBAH:'mengubah',HAPUS:'menghapus'}[l.aksi]||esc(l.aksi)} ${esc(apa)} ${l.sheet==='Pengguna'?esc(id):t} ${esc(tgl)}${beda}`;
@@ -111,9 +112,49 @@ function kinerja(judul,gambar){
   setTimeout(async()=>{try{K=await call('kinerja',{bulan:D.bulan});$('#kn').innerHTML=gambar()}catch(e){$('#kn').textContent=e.message}});
   return `<h1>${judul}</h1><div class="bar"><input type="month" id="bl" value="${D.bulan}"></div><div id="kn">Memuat…</div>`;
 }
-const kpi=()=>kinerja('KPI sales',()=>panel('Per sales',tbl(['Sales','Target bulan ini','Realisasi','Kesesuaian','Rata-rata jam unggah','Hari telat','Pengajuan','Unggah ulang'],K.map(p=>{const m=Math.round(bagi(p.menit,p.unggah));
-    return [esc(namaUser(p.username)),rp(p.target),rp(p.realisasi),pc(bagi(p.realisasi,p.target)),p.unggah?String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):'-',rinciK(p,'telat','Telat'),rinciK(p,'pengajuan','Pengajuan'),rinciK(p,'ulang','Unggah ulang')]})))
-  +'<h2 class="seksi">Porsi laporan per toko</h2>'+panel('Target toko dibagi menurut porsi ini',tbl(['Toko','Sales'],D.ringkas.map(r=>[esc(toko(r.toko_kode)),K.flatMap(p=>p.toko.filter(t=>t.toko_kode===r.toko_kode).map(t=>({n:p.username,v:t.persen}))).sort((a,b)=>b.v-a.v).map(x=>`${esc(namaUser(x.n))} ${pc(x.v)}`).join(', ')||'-']))));
+const ada=v=>v!==''&&v!==undefined;
+const nilaiK=(isi,gagal)=>gagal===null?isi:`<span class="${gagal?'beda':'ok'}">${isi} ${gagal?'✗':'✓'}</span>`;
+const aturKpi=()=>form('Standar KPI (kosongkan bila tidak dinilai)',[['kpi_min_capaian','Minimal capaian target (%)'],['kpi_min_omzet_harian','Minimal omzet per hari (Rp)'],['kpi_min_order_harian','Minimal order per hari'],['kpi_maks_telat','Maksimal hari telat per bulan'],['kpi_maks_pengajuan','Maksimal pengajuan per bulan'],['kpi_maks_ulang','Maksimal unggah ulang per bulan']].map(([n,l])=>[n,l,'rp',D.aturan[n],null,1]),'aturanKpi');
+const kpi=()=>kinerja('KPI sales',()=>{const A=D.aturan;
+  const batas=(n,k,judul,p)=>ada(A[k])?nilaiK(rinciK(p,n,judul),p[n].length>A[k]):rinciK(p,n,judul);
+  const kurang=p=>{if(!ada(A.kpi_min_omzet_harian)&&!ada(A.kpi_min_order_harian))return '-';
+    const x=Object.entries(p.harian).filter(([t,v])=>v.omzet<A.kpi_min_omzet_harian||v.order<A.kpi_min_order_harian);
+    return x.length?on(()=>dialog('Hari di bawah minimum '+esc(namaUser(p.username)),tbl(['Tanggal','Omzet','Order'],x.sort().map(([t,v])=>[tg(t),rp(v.omzet),rb(v.order)]))),x.length):nilaiK('0',false)};
+  return `<p>${on(aturKpi,'Atur standar KPI','p')}</p>`+panel('Per sales',tbl(['Sales','Target bulan ini','Realisasi','Capaian','Hari di bawah minimum','Rata-rata jam unggah','Hari telat','Pengajuan','Unggah ulang'],K.map(p=>{const m=Math.round(bagi(p.menit,p.unggah)),c=bagi(p.realisasi,p.target);
+    return [esc(namaUser(p.username)),rp(p.target),rp(p.realisasi),nilaiK(pc(c),ada(A.kpi_min_capaian)?c*100<A.kpi_min_capaian:null),kurang(p),p.unggah?String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):'-',batas('telat','kpi_maks_telat','Telat',p),batas('pengajuan','kpi_maks_pengajuan','Pengajuan',p),batas('ulang','kpi_maks_ulang','Unggah ulang',p)]})))
+  +'<h2 class="seksi">Porsi laporan per toko</h2>'+panel('Target toko dibagi menurut porsi ini',tbl(['Toko','Sales'],D.ringkas.map(r=>[esc(toko(r.toko_kode)),K.flatMap(p=>p.toko.filter(t=>t.toko_kode===r.toko_kode).map(t=>({n:p.username,v:t.persen}))).sort((a,b)=>b.v-a.v).map(x=>`${esc(namaUser(x.n))} ${pc(x.v)}`).join(', ')||'-'])))});
+/* pengajuan: notifikasi, kalender, ubah dan batal */
+const perluTindakan=()=>D.pengajuan.filter(p=>admin()?p.status==='MENUNGGU':p.status==='DISETUJUI'&&!p.terisi&&p.pemohon===D.user.username).length;
+let tokoK='';
+const ubahAjuan=p=>form('Ubah pengajuan',[['tanggal_data','Tanggal data','date',p.tanggal_data],['alasan','Alasan','area',p.alasan]],'ubahAjuan',{id_pengajuan:p.id_pengajuan});
+const batalAjuan=p=>{if(confirm('Batalkan pengajuan tanggal '+tg(p.tanggal_data)+'?'))kirim('batalAjuan',{id_pengajuan:p.id_pengajuan})};
+function kalender(){
+  if(!D.toko.length)return '<p>Anda belum memegang toko.</p>';
+  const k=D.toko.some(t=>t.toko_kode===tokoK)?tokoK:D.toko[0].toko_kode,hari=D.toko.find(t=>t.toko_kode===k).hari_ini;
+  const [y,m]=D.bulan.split('-').map(Number),n=new Date(y,m,0).getDate();
+  const sel=Array.from({length:n},(_,i)=>{const t=D.bulan+'-'+String(i+1).padStart(2,'0');
+    const p=D.pengajuan.filter(x=>x.toko_kode===k&&x.tanggal_data===t&&x.pemohon===D.user.username).pop(),isi=D.terisi.includes(k+'|'+t),lama=t<D.batas[k];
+    let [c,l,f]=isi?['terisi','Terisi',()=>lapor(k,t)]:['kosong','Belum diisi',()=>lapor(k,t)];
+    const ajukanIni=()=>form('Buat pengajuan '+tg(t),[['alasan','Alasan','area']],'ajukan',{toko_kode:k,tanggal_data:t});
+    if(lama)f=ajukanIni;
+    if(p?.status==='MENUNGGU')[c,l,f]=['tunggu','Menunggu admin',()=>ubahAjuan(p)];
+    else if(p?.status==='DISETUJUI'&&!p.terisi)[c,l,f]=['setuju','Disetujui, isi sekarang',()=>lapor(k,t)];
+    else if(p?.status==='DITOLAK'&&!isi)[c,l]=['tolak','Ditolak'];
+    if(D.libur.some(x=>x.tanggal===t&&(x.toko_kode==='SEMUA'||x.toko_kode===k))&&!isi)[c,l]=['libur','Libur'];
+    return t>hari?`<div class="tgl">${i+1}</div>`:`<button class="tgl ${c}" data-a="${aksi.push(f)-1}"><b>${i+1}</b><small>${l}</small></button>`}).join('');
+  return `<div class="bar"><select id="tk">${opsiToko().map(([v,l])=>`<option value="${v}" ${v===k?'selected':''}>${esc(l)}</option>`).join('')}</select><input type="month" id="bl" value="${D.bulan}"></div><div class="kal">${sel}</div>`;
+}
+function halamanAjuan(){
+  setTimeout(()=>{if($('#tk'))$('#tk').onchange=e=>{tokoK=e.target.value;render()}});
+  const tombol=p=>{if(admin())return p.status==='MENUNGGU'?on(()=>form('Putuskan pengajuan',[['setuju','Keputusan','select','ya',[['ya','Setujui'],['tidak','Tolak']]],['catatan','Catatan','area','',null,1]],'putuskanPengajuan',{id_pengajuan:p.id_pengajuan}),'Putuskan','p'):'';
+    if(p.status==='MENUNGGU')return on(()=>ubahAjuan(p),'Ubah')+' '+on(()=>batalAjuan(p),'Batalkan');
+    return p.status==='DISETUJUI'&&!p.terisi?on(()=>lapor(p.toko_kode,p.tanggal_data),'Isi data','p'):''};
+  const urut=[...D.pengajuan].reverse().sort((a,b)=>(b.status==='MENUNGGU')-(a.status==='MENUNGGU'));
+  return `<h1>Pengajuan</h1>${admin()?'':`<p>${on(ajukan,'Buat pengajuan','p')}</p><h2 class="seksi">Kalender laporan saya</h2><div class="c">${kalender()}</div>`}<h2 class="seksi">Daftar pengajuan</h2><div class="c">${tbl(['Tanggal','Toko','Pemohon','Alasan','Diajukan','Status',''],urut.map(p=>[tg(p.tanggal_data),esc(toko(p.toko_kode)),esc(namaUser(p.pemohon)),esc(p.alasan),esc(p.waktu_ajuan),`<span class="tag">${p.status==='DISETUJUI'&&p.terisi?'SUDAH DIISI':esc(p.status)}</span>`+(p.catatan_admin?'<br><small>'+esc(p.catatan_admin)+'</small>':''),tombol(p)]))}</div>`;
+}
+/* cek pengajuan baru tiap 2 menit tanpa mengganggu isian */
+setInterval(async()=>{if(!token||!D)return;try{const r=await(await fetch(api,{method:'POST',body:JSON.stringify({aksi:'data',token,data:{bulan,...rentang}})})).json();
+  if(!r.ok)return;D.pengajuan=r.data.pengajuan;const n=perluTindakan(),b=$('#nb');if(b){b.textContent=n;b.hidden=!n}}catch(e){}},120000);
 function halamanLink(){
   const atas=kinerja('Video dan flash sale',()=>{const t=K.flatMap(p=>p.ditolak.map(x=>({...x,n:p.username})));
     return panel('Peringatan link dipakai ulang',t.length?tbl(['Sales','Dicoba untuk','Sudah dipakai di','Link'],t.map(x=>[esc(namaUser(x.n)),esc(toko(x.toko_kode))+'<br>'+tg(x.tanggal),esc(toko(x.toko_lama))+'<br>'+tg(x.tanggal_lama),link(x.link,x.jenis==='VIDEO'?'Video':'Flash sale')])):'<p><small>Tidak ada percobaan memakai link lama bulan ini.</small></p>')
@@ -124,8 +165,7 @@ function halamanLink(){
 const halaman={
   Dashboard:['chart-line',dashboard],
   Laporan:['pen-to-square',()=>`<h1>Laporan saya</h1><p>${on(()=>lapor(D.toko[0]?.toko_kode,D.toko[0]?.hari_ini),'Isi laporan','p')}</p><div class="c">${tbl(['Tanggal','Toko','Omzet kotor','Link','Diinput',''],[...D.laporan].reverse().map(l=>[tg(l.tanggal_data),esc(toko(l.toko_kode)),rb(l.omset_kotor),link(l.link_video,'Video')+' | '+link(l.link_flash_sale,'Flash sale'),esc(l.diinput_oleh+', '+l.waktu_input),on(()=>lapor(l.toko_kode,l.tanggal_data),'Ubah')]))}</div>`],
-  Pengajuan:['inbox',()=>`<h1>Pengajuan</h1>${admin()?'':`<p>${on(ajukan,'Buat pengajuan','p')}</p><p><small>Untuk mengisi atau mengubah data yang sudah lewat 5 hari.</small></p>`}<div class="c">${tbl(['Tanggal','Toko','Pemohon','Alasan','Status',''],[...D.pengajuan].reverse().map(p=>[tg(p.tanggal_data),esc(toko(p.toko_kode)),esc(namaUser(p.pemohon)),esc(p.alasan),`<span class="tag">${esc(p.status)}</span>`,
-    admin()&&p.status==='MENUNGGU'?on(()=>form('Putuskan pengajuan',[['setuju','Keputusan','select','ya',[['ya','Setujui'],['tidak','Tolak']]],['catatan','Catatan','area','',null,1]],'putuskanPengajuan',{id_pengajuan:p.id_pengajuan}),'Putuskan','p'):!admin()&&p.status==='DISETUJUI'?on(()=>lapor(p.toko_kode,p.tanggal_data),'Isi / ubah data','p'):'']))}</div>`],
+  Pengajuan:['inbox',halamanAjuan],
   Link:['link',halamanLink],KPI:['gauge-high',kpi],
   Rekonsiliasi:['scale-balanced',rekonsiliasi],Kelola:['gear',kelola],
   Log:['clock-rotate-left',halamanLog]
@@ -135,7 +175,7 @@ function render(){
   const tabs=admin()?['Dashboard','Pengajuan','Rekonsiliasi','KPI','Link','Kelola','Log']:['Dashboard','Laporan','Pengajuan'];
   if(!tabs.includes(tab))tab='Dashboard';
   $('#h').hidden=false;
-  $('#h').innerHTML=`<b>Laporan Sales</b>${tabs.map((t,i)=>on(()=>{tab=t;$('#h').classList.remove('buka');render()},`<i class="fa-solid fa-${halaman[t][0]}"></i>${t}`,(t===tab?'on ':'')+(i>2?'lain':''))).join('')}${on(()=>$('#h').classList.toggle('buka'),'<i class="fa-solid fa-ellipsis"></i>Lainnya','menu')}
+  $('#h').innerHTML=`<b>Laporan Sales</b>${tabs.map((t,i)=>on(()=>{tab=t;$('#h').classList.remove('buka');render()},`<i class="fa-solid fa-${halaman[t][0]}"></i>${t}${t==='Pengajuan'?`<em class="nb" id="nb" ${perluTindakan()?'':'hidden'}>${perluTindakan()}</em>`:''}`,(t===tab?'on ':'')+(i>2?'lain':''))).join('')}${on(()=>$('#h').classList.toggle('buka'),'<i class="fa-solid fa-ellipsis"></i>Lainnya','menu')}
   ${on(()=>form('Ganti password',[['lama','Password lama','password'],['baru','Password baru (min. 8)','password']],'gantiPassword'),'<i class="fa-solid fa-key"></i>Password','end lain')}${on(async()=>{try{await call('logout')}catch(e){}keluar()},'<i class="fa-solid fa-right-from-bracket"></i>Keluar','lain')}`;
   $('#m').innerHTML=halaman[tab][1]();
   if($('#bl'))$('#bl').onchange=e=>{bulan=e.target.value;muat()};
