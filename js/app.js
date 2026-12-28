@@ -1,4 +1,4 @@
-const URL_API = ''; // tempel URL /exec di sini
+const URL_API = 'https://script.google.com/macros/s/AKfycbxo4n6U04QaWn-zV3QNNxOaJarM0My54YtIlV_1_bdVJW7LiCjNNj4B733rKLDUkBsT3A/exec'; // tempel URL /exec di sini
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let api=URL_API||localStorage.getItem('api')||'', token=sessionStorage.getItem('t'), D, tab='Dashboard', bulan='', aksi=[];
 const rb=n=>n===null||n===''||n===undefined?'-':Number(n).toLocaleString('id-ID');
