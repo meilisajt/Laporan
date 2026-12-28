@@ -15,3 +15,8 @@ button,input,select,textarea{font:inherit;padding:8px 12px;border:1px solid var(
 dialog{width:min(560px,94vw);border:0;border-radius:14px;box-shadow:0 20px 60px #0005}label{display:block;margin:8px 0}label>*{display:block;width:100%}
 @media(max-width:760px){#h{position:sticky;top:0;width:auto;flex-direction:row;overflow-x:auto;padding:8px}#h b{display:none}#h button{white-space:nowrap}#h .end{margin:0}#h:not([hidden])~main{margin:0}main{padding:12px}.g.two{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#h[hidden],#load[hidden]{display:none}
+#load{position:fixed;inset:0;z-index:9;background:#10131a40;backdrop-filter:blur(3px);display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center}
+#load i{width:46px;height:46px;border:5px solid #fff;border-top-color:var(--red);border-radius:50%;animation:putar .8s linear infinite!important}@keyframes putar{to{transform:rotate(360deg)}}
+.isian{max-width:760px;animation:in .25s}.isian form{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 16px}.isian h1,.penuh{grid-column:1/-1}.isian form .p{justify-self:start}
+.baris{display:flex;gap:8px;margin-top:8px;align-items:center}.baris select{flex:1}
