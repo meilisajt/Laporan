@@ -33,3 +33,4 @@ dialog{width:min(560px,94vw);border:0;border-radius:14px;box-shadow:0 20px 60px 
 .kal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.tgl{min-height:62px;padding:4px;text-align:left;border:1px solid var(--line);border-radius:8px;overflow:hidden}.tgl small{display:block;font-size:11px;color:inherit}
 .tgl.terisi{background:#e6f4ec;color:#168653}.tgl.kosong{background:#fdecec;color:#c83b3b}.tgl.tunggu{background:#fff3df;color:#8a560c}.tgl.setuju{background:#e8f0fb;color:#2b5fa8;border:2px solid #3976c6}.tgl.tolak{border-color:#c83b3b;color:#c83b3b}.tgl.libur{background:var(--bg);color:var(--mut)}
 @media(max-width:760px){.tgl small{display:none}.tgl{min-height:44px}}
+.angka{display:block;text-align:left;width:100%}.angka small{display:block}.angka b{display:block;font-size:23px;margin:4px 0}.angka:hover{transform:translateY(-2px)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #3976c6;outline-offset:2px}
