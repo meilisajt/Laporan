@@ -13,32 +13,46 @@ const kartu=(ikon,label,nilai,f,hint)=>`<div class="c k" title="${hint}" data-a=
 function dialog(judul,isi){$('#d').innerHTML=`<h2>${judul}</h2>${isi}<button onclick="$('#d').close()">Tutup</button>`;$('#d').showModal()}
 const progres=(a,b)=>`<div class="pg"><i style="width:${Math.min(100,bagi(a,b)*100)}%"></i></div><small>${rb(a)} dari ${rb(b)} (${pc(bagi(a,b))})</small>`;
 const panel=(j,isi)=>`<div class="c"><h2>${j}</h2>${isi}</div>`;
-function buat(id,type,labels,data,klik){
-  grafik.push(new Chart($('#'+id),{type,data:{labels,datasets:[{data,label:'Omzet bersih',backgroundColor:type==='line'?'#d4000022':'#d40000',borderColor:'#d40000',fill:true,tension:.3,borderRadius:6}]},
+function buat(id,type,labels,data,klik,lalu){
+  grafik.push(new Chart($('#'+id),{type,data:{labels,datasets:[{data,label:'Omzet bersih',backgroundColor:type==='line'?'#d4000022':'#d40000',borderColor:'#d40000',fill:true,tension:.3,borderRadius:6},...(lalu?[{data:lalu,label:'Periode sebelumnya',borderColor:'#9aa0ab',borderDash:[5,4],tension:.3}]:[])]},
     options:{maintainAspectRatio:false,indexAxis:type==='bar'?'y':'x',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>rp(c.raw)}}},scales:{[type==='bar'?'x':'y']:{ticks:{callback:v=>rb(v)}}},onHover:(e,x)=>e.native.target.style.cursor=x.length?'pointer':'default',onClick:(e,x)=>{if(x.length&&klik)klik(x[0].index)}}}));
 }
+let saring={toko:'',sales:''};
+const na='<small>Data belum tersedia</small>';
+const fr=v=>v===null?na:rp(Math.round(v)), fp=v=>v===null?na:pc(v), fx=v=>v===null?na:v.toFixed(1)+'x';
+const delta=v=>v===null?'<small>Pembanding belum tersedia</small>':`<small class="${v<0?'beda':'ok'}">${v<0?'▼':'▲'} ${pc(Math.abs(v))} dari periode sebelumnya</small>`;
+const angka=(label,nilai,ket,def,f)=>`<button class="c angka" title="${def}" data-a="${aksi.push(f)-1}"><small>${label}</small><b>${nilai}</b>${ket}</button>`;
 function dashboard(){
-  const L=D.laporan,R=D.ringkas,bersih=net(L),kotor=jml(L,'omset_kotor'),order=jml(L,'jumlah_order'),{dari,sampai}=D.rentang;
-  const hari=[];for(let d=new Date(dari+'T00:00');iso(d)<=sampai;d.setDate(d.getDate()+1))hari.push(iso(d));
-  const bulanan=hari.length>62,kunci=bulanan?[...new Set(hari.map(h=>h.slice(0,7)))]:hari;
-  const per=kunci.map(k=>L.filter(l=>l.tanggal_data.startsWith(k)));
-  const toko_=R.map(r=>({...r,rows:L.filter(l=>l.toko_kode===r.toko_kode)})).map(r=>({...r,n:net(r.rows)})).sort((a,b)=>b.n-a.n);
-  const belum=D.belum_lapor.filter(b=>b.tanggal>=dari&&b.tanggal<=sampai);
-  setTimeout(()=>{
-    buat('tren','line',kunci.map(k=>bulanan?BL[k.slice(5)-1]+' '+k.slice(0,4):tg(k)),per.map(net),i=>rinci(kunci[i],per[i]));
-    buat('perToko','bar',toko_.map(r=>toko(r.toko_kode)),toko_.map(r=>r.n),i=>rinci(toko(toko_[i].toko_kode),toko_[i].rows));
-  });
-  const daftar=()=>dialog('Belum lapor',tbl(['Tanggal','Toko',''],belum.map(b=>[tg(b.tanggal),esc(toko(b.toko_kode)),admin()?'':on(()=>{$('#d').close();susulan(b)},b.perluPengajuan?'Ajukan':'Isi','p')])));
-  const per_=(judul,f)=>()=>dialog(judul+' per toko',tbl(['Toko',judul],toko_.map(r=>[esc(toko(r.toko_kode)),f(r)])));
-  const jt=jml(R,'jete'),jtt=jml(R,'target_jete');
-  const baris=(r,a,b)=>`<div class="klik" title="Klik untuk rincian" data-a="${aksi.push(()=>rinci(toko(r.toko_kode),r.rows))-1}"><b>${esc(toko(r.toko_kode))}</b>${progres(a,b)}</div>`;
-  return `<h1>Halo, ${esc(D.user.nama)}</h1><small>${tg(dari)} sampai ${tg(sampai)}</small>
-  ${perluTindakan()?`<div class="c ingat">${admin()?perluTindakan()+' pengajuan menunggu keputusan Anda.':perluTindakan()+' pengajuan disetujui dan belum diisi.'} ${on(()=>{tab='Pengajuan';render()},'Buka','p')}</div>`:''}
-  ${filter()}<h2 class="seksi">Ringkasan</h2>
-  <div class="g">${kartu('sack-dollar','Omzet bersih',rp(bersih),per_('Omzet bersih',r=>rp(r.n)),'Omzet kotor dikurangi pesanan batal')}${kartu('bullseye','Capaian target',pc(bagi(bersih,jml(R,'target'))),per_('Capaian',r=>pc(bagi(r.n,r.target))),'Omzet bersih dibanding target periode')}${kartu('bag-shopping','Order',rb(order),per_('Order',r=>rb(jml(r.rows,'jumlah_order'))),'Jumlah pesanan')}${kartu('clock','Belum lapor',belum.length,daftar,'Tanggal yang belum ada laporannya')}</div>
-  <div class="g">${kartu('receipt','Rata-rata per order',rp(Math.round(bagi(kotor,order))),per_('Rata-rata',r=>rp(Math.round(bagi(jml(r.rows,'omset_kotor'),jml(r.rows,'jumlah_order'))))),'Omzet kotor dibagi order')}${kartu('users','Konversi',pc(bagi(order,jml(L,'pengunjung'))),per_('Konversi',r=>pc(bagi(jml(r.rows,'jumlah_order'),jml(r.rows,'pengunjung')))),'Order dibagi pengunjung')}${kartu('bullhorn','ROAS',bagi(kotor,jml(L,'biaya_iklan')).toFixed(1),per_('ROAS',r=>bagi(jml(r.rows,'omset_kotor'),jml(r.rows,'biaya_iklan')).toFixed(1)),'Omzet kotor dibagi biaya iklan')}</div>
-  <h2 class="seksi">Grafik penjualan</h2><div class="g two">${panel('Tren penjualan','<div class="ch"><canvas id="tren"></canvas></div>')}${panel('Penjualan per toko','<div class="ch"><canvas id="perToko"></canvas></div>')}</div>
-  <h2 class="seksi">Pencapaian target</h2><div class="g two">${panel('All brand',progres(bersih,jml(R,'target'))+toko_.map(r=>baris(r,r.n,r.target)).join(''))}${jt?panel('JETE bulan '+BL[sampai.slice(5,7)-1],progres(jt,jtt)+toko_.filter(r=>r.jete).map(r=>baris(r,r.jete,r.target_jete)).join('')):''}</div>`;
+  const A=D.analitik,{dari,sampai}=D.rentang;
+  const semua=D.toko.map(t=>t.toko_kode),pilih=semua.includes(saring.toko)?[saring.toko]:semua;
+  const R=KPI.ringkas(A,{dari,sampai,toko:pilih,sales:saring.sales}),T=R.total,m=KPI.turunan(T),ym=sampai.slice(0,7);
+  const per=(judul,f)=>()=>dialog(judul,tbl(['Toko',judul],R.toko.map(x=>[esc(toko(x.k)),f(x,KPI.turunan(x))])));
+  const sel=(k,daftar,kosong)=>`<select data-saring="${k}" aria-label="${kosong}"><option value="">${kosong}</option>${daftar.map(([v,l])=>`<option value="${esc(v)}" ${saring[k]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  const sales=[...new Set(A.laporan.map(l=>l.oleh))].sort().map(s=>[s,namaUser(s)]);
+  const chip=(k,l)=>saring[k]?on(()=>{saring[k]='';render()},esc(l)+' ✕'):'';
+  const rows=D.laporan.filter(l=>pilih.includes(l.toko_kode)&&(!saring.sales||l.diinput_oleh===saring.sales));
+  const bulanan=KPI.hari(dari,sampai).length>62,kunci=bulanan?[...new Set(KPI.hari(dari,sampai).map(x=>x.slice(0,7)))]:KPI.hari(dari,sampai);
+  const jumlah=(a,b)=>A.laporan.filter(l=>pilih.includes(l.k)&&(!saring.sales||l.oleh===saring.sales)&&l.t>=a&&l.t<=b).reduce((s,l)=>s+l.kotor-l.batal,0);
+  const seri=kunci.map(k=>bulanan?jumlah(k+'-01'<dari?dari:k+'-01',k+'-31'>sampai?sampai:k+'-31'):jumlah(k,k));
+  const lalu=bulanan?null:kunci.map((k,i)=>i<R.n?jumlah(KPI.geser(R.pd,i),KPI.geser(R.pd,i)):null);
+  setTimeout(()=>buat('tren','line',kunci.map(k=>bulanan?BL[k.slice(5)-1]+' '+k.slice(0,4):tg(k)),seri,i=>rinci(kunci[i],rows.filter(l=>l.tanggal_data.startsWith(kunci[i]))),lalu));
+  const bln=pilih.map(k=>({k,...KPI.bulan(A,k,ym)}));
+  const daftar=()=>dialog('Belum lapor',tbl(['Tanggal','Toko',''],T.belum.map(b=>[tg(b.t),esc(toko(b.k)),admin()?'':on(()=>{$('#d').close();susulan({toko_kode:b.k,tanggal:b.t,perluPengajuan:b.t<D.batas[b.k]})},'Isi / ajukan','p')])));
+  const urut=[...R.toko].sort((a,b)=>b.net-a.net);
+  const jete=D.ringkas.filter(r=>pilih.includes(r.toko_kode)&&r.jete);
+  return `<h1>Halo, ${esc(D.user.nama)}</h1><small>${tg(dari)} sampai ${tg(sampai)}. Pembanding ${R.n?tg(R.pd)+' sampai '+tg(R.ps):'belum tersedia'}.</small>
+  ${perluTindakan()?`<div class="c ingat">${perluTindakan()} pengajuan ${admin()?'menunggu keputusan':'disetujui dan belum diisi'}. ${on(()=>{tab='Pengajuan';render()},'Buka','p')}</div>`:''}
+  ${filter()}<div class="bar">${sel('toko',D.toko.map(t=>[t.toko_kode,t.nama_toko]),'Semua toko')}${admin()?sel('sales',sales,'Semua sales'):''}${chip('toko',toko(saring.toko))}${chip('sales',namaUser(saring.sales))}</div>
+  <h2 class="seksi">Ringkasan</h2><div class="g">
+  ${angka('Omzet bersih',rp(T.net),delta(m.tumbuh),'Angka admin untuk minggu yang sudah direkonsiliasi, selain itu laporan sales',per('Omzet bersih',x=>rp(x.net)))}
+  ${angka('Capaian target prorata',fp(m.capaian),`<small>${rp(T.aktualTarget)} dari ${rp(Math.round(T.target))}, sampai ${tg(R.akhir)}${T.tanpa?'. Bulan tanpa target tidak dihitung':''}</small>`,'Aktual dibagi target prorata hari tidak libur sampai kemarin',per('Capaian',(x,t)=>fp(t.capaian)))}
+  ${angka('Order',rb(T.order),'<small>Termasuk order batal</small>','Jumlah order dari laporan sales',per('Order',x=>rb(x.order)))}
+  ${angka('Belum lapor',saring.sales?na:T.belum.length,saring.sales?'':`<small>Kepatuhan ${fp(m.patuh)}</small>`,'Hari wajib lapor tanpa laporan, sampai kemarin',daftar)}</div>
+  <div class="g">${angka('Gross AOV',fr(m.aov),'','Omzet kotor dibagi order',per('Gross AOV',(x,t)=>fr(t.aov)))}${angka('Biaya iklan',rp(T.iklan),'','Total biaya iklan',per('Biaya iklan',x=>rp(x.iklan)))}${angka('Omzet kotor / iklan',fx(m.rasioIklan),'<small>Gabungan, bukan ROAS kampanye</small>','Omzet kotor dibagi biaya iklan',per('Rasio',(x,t)=>fx(t.rasioIklan)))}${angka('Iklan per order',fr(m.biayaOrder),'','Biaya iklan dibagi semua order',per('Iklan per order',(x,t)=>fr(t.biayaOrder)))}${angka('Konversi',fp(m.konversi),'','Order dibagi pengunjung',per('Konversi',(x,t)=>fp(t.konversi)))}${angka('Rasio batal',fp(m.rasioBatal),'','Nilai batal dibagi omzet kotor',per('Rasio batal',(x,t)=>fp(t.rasioBatal)))}</div>
+  ${saring.sales?'':`<h2 class="seksi">Target bulan ${BL[ym.slice(5)-1]} ${ym.slice(0,4)}</h2><div class="c">${tbl(['Toko','Target','Aktual s.d. kemarin','Capaian','Sisa','Perlu per hari','Proyeksi (estimasi)','Status'],bln.map(b=>[esc(toko(b.k)),b.target?rp(b.target):na,rp(b.aktual),fp(b.capaian),fr(b.sisa),fr(b.perHari),fr(b.proyeksi),`<span class="tag">${b.status}</span>${b.riwayatKurang?'<br><small>Riwayat 3 bulan belum lengkap</small>':''}`]))}<small>Berisiko: 3 bulan berturut-turut di bawah 90%. Waspada: proyeksi di bawah target.</small></div>`}
+  <h2 class="seksi">Tren laporan sales harian</h2>${panel('Periode ini (merah) dan sebelumnya (abu-abu)',seri.some(v=>v)?'<div class="ch"><canvas id="tren"></canvas></div>':'<p>Belum ada laporan untuk periode ini.</p>')}
+  <h2 class="seksi">Performa toko</h2><div class="c">${tbl(['Toko','Omzet bersih','Pertumbuhan','Capaian','Order','Gross AOV'],urut.map(x=>{const t=KPI.turunan(x);return [on(()=>rinci(toko(x.k),rows.filter(l=>l.toko_kode===x.k)),esc(toko(x.k))),rp(x.net),fp(t.tumbuh),fp(t.capaian),rb(x.order),fr(t.aov)]}))}</div>
+  ${jete.length&&!saring.sales?`<h2 class="seksi">JETE (sebulan penuh)</h2><div class="c">${jete.map(r=>`<p><b>${esc(toko(r.toko_kode))}</b></p>${progres(r.jete,r.target_jete)}`).join('')}</div>`:''}`;
 }
 let periodeR='M1';
 function rekonsiliasi(){
@@ -46,7 +60,7 @@ function rekonsiliasi(){
   setTimeout(()=>{
     const box=[...document.querySelectorAll('.rk input')];
     const hitung=()=>{let n=0;box.forEach(i=>{const v=i.value.replace(/[^\d-]/g,''),s=i.parentElement.querySelector('.sel'),ubah=v!==i.dataset.awal;n+=ubah;i.classList.toggle('ubah',ubah);
-      if(!w)return;const x=v===''?null:v-i.dataset.sales;s.textContent=x===null?'Belum diisi':(Math.abs(x)<=.02*Math.abs(v)?'Cocok ':'Selisih ')+rp(x);s.className='sel '+(x===null?'':Math.abs(x)<=.02*Math.abs(v)?'ok':'beda')});
+      if(!w)return;const x=v===''?null:v-i.dataset.sales;s.textContent=x===null?'Belum diisi':(Math.abs(x)<=D.analitik.toleransi*Math.abs(v)?'Cocok ':'Selisih ')+rp(x);s.className='sel '+(x===null?'':Math.abs(x)<=D.analitik.toleransi*Math.abs(v)?'ok':'beda')});
       $('#simpan').textContent=`Simpan koreksi (${n})`;$('#simpan').disabled=!n};
     box.forEach((i,k)=>{i.oninput=()=>setTimeout(hitung);
       i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();box[k+1]?.focus()}};
@@ -120,8 +134,8 @@ const kpi=()=>kinerja('KPI sales',()=>{const A=D.aturan;
   const kurang=p=>{if(!ada(A.kpi_min_omzet_harian)&&!ada(A.kpi_min_order_harian))return '-';
     const x=Object.entries(p.harian).filter(([t,v])=>v.omzet<A.kpi_min_omzet_harian||v.order<A.kpi_min_order_harian);
     return x.length?on(()=>dialog('Hari di bawah minimum '+esc(namaUser(p.username)),tbl(['Tanggal','Omzet','Order'],x.sort().map(([t,v])=>[tg(t),rp(v.omzet),rb(v.order)]))),x.length):nilaiK('0',false)};
-  return `<p>${on(aturKpi,'Atur standar KPI','p')}</p>`+panel('Per sales',tbl(['Sales','Target bulan ini','Realisasi','Capaian','Hari di bawah minimum','Rata-rata jam unggah','Hari telat','Pengajuan','Unggah ulang'],K.map(p=>{const m=Math.round(bagi(p.menit,p.unggah)),c=bagi(p.realisasi,p.target);
-    return [esc(namaUser(p.username)),rp(p.target),rp(p.realisasi),nilaiK(pc(c),ada(A.kpi_min_capaian)?c*100<A.kpi_min_capaian:null),kurang(p),p.unggah?String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):'-',batas('telat','kpi_maks_telat','Telat',p),batas('pengajuan','kpi_maks_pengajuan','Pengajuan',p),batas('ulang','kpi_maks_ulang','Unggah ulang',p)]})))
+  return `<p>${on(aturKpi,'Atur standar KPI','p')}</p>`+panel('Per sales',tbl(['Sales','Target bulan ini','Realisasi','Capaian prorata','Hari dilaporkan di bawah minimum','Rata-rata jam unggah','Hari telat','Pengajuan','Unggah ulang'],K.map(p=>{const m=Math.round(bagi(p.menit,p.unggah)),c=bagi(p.sdKemarin||0,p.prorata||0);
+    return [esc(namaUser(p.username)),rp(p.target),rp(p.realisasi),p.prorata?nilaiK(pc(c),ada(A.kpi_min_capaian)?c*100<A.kpi_min_capaian:null):na,kurang(p),p.unggah?(m>=1440?'+'+Math.floor(m/1440)+' hari ':'')+String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):'-',batas('telat','kpi_maks_telat','Telat',p),batas('pengajuan','kpi_maks_pengajuan','Pengajuan',p),batas('ulang','kpi_maks_ulang','Unggah ulang',p)]})))
   +'<h2 class="seksi">Porsi laporan per toko</h2>'+panel('Target toko dibagi menurut porsi ini',tbl(['Toko','Sales'],D.ringkas.map(r=>[esc(toko(r.toko_kode)),K.flatMap(p=>p.toko.filter(t=>t.toko_kode===r.toko_kode).map(t=>({n:p.username,v:t.persen}))).sort((a,b)=>b.v-a.v).map(x=>`${esc(namaUser(x.n))} ${pc(x.v)}`).join(', ')||'-'])))});
 /* pengajuan: notifikasi, kalender, ubah dan batal */
 const perluTindakan=()=>D.pengajuan.filter(p=>admin()?p.status==='MENUNGGU':p.status==='DISETUJUI'&&!p.terisi&&p.pemohon===D.user.username).length;
@@ -182,6 +196,7 @@ function render(){
   if($('#bl'))$('#bl').onchange=e=>{bulan=e.target.value;muat()};
 }
 document.addEventListener('change',e=>{const s=e.target.dataset;
+  if(s.saring){saring[s.saring]=e.target.value;render();return}
   if(s.tambah){const r=D.ringkas.find(x=>x.toko_kode===e.target.value);if(r)atur(r.toko_kode,[...r.sales,s.tambah]);return}
   if(!s.toko)return;
   const r=D.ringkas.find(x=>x.toko_kode===s.toko);
