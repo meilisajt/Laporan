@@ -31,11 +31,9 @@ function dashboard(){
   const sales=[...new Set(A.laporan.map(l=>l.oleh))].sort().map(s=>[s,namaUser(s)]);
   const chip=(k,l)=>saring[k]?on(()=>{saring[k]='';render()},esc(l)+' ✕'):'';
   const rows=D.laporan.filter(l=>pilih.includes(l.toko_kode)&&(!saring.sales||l.diinput_oleh===saring.sales));
-  const bulanan=KPI.hari(dari,sampai).length>62,kunci=bulanan?[...new Set(KPI.hari(dari,sampai).map(x=>x.slice(0,7)))]:KPI.hari(dari,sampai);
-  const jumlah=(a,b)=>A.laporan.filter(l=>pilih.includes(l.k)&&(!saring.sales||l.oleh===saring.sales)&&l.t>=a&&l.t<=b).reduce((s,l)=>s+l.kotor-l.batal,0);
-  const seri=kunci.map(k=>bulanan?jumlah(k+'-01'<dari?dari:k+'-01',k+'-31'>sampai?sampai:k+'-31'):jumlah(k,k));
-  const lalu=bulanan?null:kunci.map((k,i)=>i<R.n?jumlah(KPI.geser(R.pd,i),KPI.geser(R.pd,i)):null);
-  setTimeout(()=>buat('tren','line',kunci.map(k=>bulanan?BL[k.slice(5)-1]+' '+k.slice(0,4):tg(k)),seri,i=>rinci(kunci[i],rows.filter(l=>l.tanggal_data.startsWith(kunci[i]))),lalu));
+  D.diambil??=Date.now();
+  const {kunci,label,kini:seri,lalu}=seriTren(A,pilih,saring.sales,dari,sampai,R);
+  setTimeout(()=>buat('tren','line',label,seri,i=>rinci(kunci[i],rows.filter(l=>l.tanggal_data.startsWith(kunci[i]))),lalu));
   const bln=pilih.map(k=>({k,...KPI.bulan(A,k,ym)}));
   const daftar=()=>dialog('Belum lapor',tbl(['Tanggal','Toko',''],T.belum.map(b=>[tg(b.t),esc(toko(b.k)),admin()?'':on(()=>{$('#d').close();susulan({toko_kode:b.k,tanggal:b.t,perluPengajuan:b.t<D.batas[b.k]})},'Isi / ajukan','p')])));
   const urut=[...R.toko].sort((a,b)=>b.net-a.net);
@@ -43,6 +41,7 @@ function dashboard(){
   return `<h1>Halo, ${esc(D.user.nama)}</h1><small>${tg(dari)} sampai ${tg(sampai)}. Pembanding ${R.n?tg(R.pd)+' sampai '+tg(R.ps):'belum tersedia'}.</small>
   ${perluTindakan()?`<div class="c ingat">${perluTindakan()} pengajuan ${admin()?'menunggu keputusan':'disetujui dan belum diisi'}. ${on(()=>{tab='Pengajuan';render()},'Buka','p')}</div>`:''}
   ${filter()}<div class="bar">${sel('toko',D.toko.map(t=>[t.toko_kode,t.nama_toko]),'Semua toko')}${admin()?sel('sales',sales,'Semua sales'):''}${chip('toko',toko(saring.toko))}${chip('sales',namaUser(saring.sales))}</div>
+<div class="bar">${on(()=>presentasi(),'Presentasi','p')}${on(menuEkspor,'Ekspor')}</div>
   <h2 class="seksi">Ringkasan</h2><div class="g">
   ${angka('Omzet bersih',rp(T.net),delta(m.tumbuh),'Angka admin untuk minggu yang sudah direkonsiliasi, selain itu laporan sales',per('Omzet bersih',x=>rp(x.net)))}
   ${angka('Capaian target prorata',fp(m.capaian),`<small>${rp(T.aktualTarget)} dari ${rp(Math.round(T.target))}, sampai ${tg(R.akhir)}${T.tanpa?'. Bulan tanpa target tidak dihitung':''}</small>`,'Aktual dibagi target prorata hari tidak libur sampai kemarin',per('Capaian',(x,t)=>fp(t.capaian)))}
