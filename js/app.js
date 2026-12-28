@@ -1,4 +1,3 @@
-const URL_API = 'https://script.google.com/macros/s/AKfycbxGP1Y327VuNYsV915UOYsAy3_xJeC0sVh7HspN9ziUMIoY6jIpJMO9t9mF7ShCF-zf/exec'; // tempel URL /exec di sini
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let api=URL_API||localStorage.getItem('api')||'', token=sessionStorage.getItem('t'), D, tab='Dashboard', bulan='', aksi=[], rentang={};
 const rb=n=>n===null||n===''||n===undefined?'-':Number(n).toLocaleString('id-ID');
@@ -10,17 +9,22 @@ const toko=k=>(D.toko.find(t=>t.toko_kode===k)||{nama_toko:k}).nama_toko;
 const link=(u,l)=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`:'-';
 const admin=()=>D.user.role!=='SALES';
 
-async function call(a,data){
-  const r=await(await fetch(api,{method:'POST',body:JSON.stringify({aksi:a,token,data})})).json();
-  if(!r.ok){if(/Sesi habis/.test(r.pesan))keluar();throw Error(r.pesan)}
-  return r.data;
+let sibuk=0;
+async function call(a,data={}){
+  if(!['data','login','log','logout','gantiPassword'].includes(a))data={...data,muat:{bulan,...rentang}};
+  sibuk++;$('#load').hidden=false;document.activeElement?.blur();
+  try{
+    const r=await(await fetch(api,{method:'POST',body:JSON.stringify({aksi:a,token,data})})).json();
+    if(!r.ok){if(/Sesi habis/.test(r.pesan))keluar();throw Error(r.pesan)}
+    if(data.muat){D=r.data.data;bulan=D.bulan;return r.data.hasil}
+    return r.data;
+  }finally{if(!--sibuk)$('#load').hidden=true}
 }
 async function muat(){
-  $('#m').innerHTML='<p>Memuat data…</p>';
   try{D=await call('data',{bulan,...rentang});bulan=D.bulan;render()}
-  catch(e){if(token)$('#m').innerHTML=`<p>${esc(e.message)}</p><button onclick="muat()">Coba lagi</button>`}
+  catch(e){if(!token)return;if(D)alert(e.message);else $('#m').innerHTML=`<p>${esc(e.message)}</p><button onclick="muat()">Coba lagi</button>`}
 }
-function keluar(){token=null;sessionStorage.clear();$('#d').close();$('#h').hidden=true;login()}
+function keluar(){token=null;D=null;sessionStorage.clear();$('#d').close();$('#h').hidden=true;login()}
 function login(){
   $('#m').innerHTML=`<form id="f" style="max-width:340px;margin:10vh auto"><h2>Laporan Sales Doran</h2>
   ${api?'':'<label>URL API (/exec)<input name="api" type="url" required></label>'}
@@ -34,17 +38,16 @@ function login(){
 /* isian: [nama, label, jenis, nilai, opsi/pilihan, boleh kosong] */
 const ribuan=s=>{const m=String(s).trim().startsWith('-')?'-':'',n=String(s).replace(/\D/g,'');return n?m+Number(n).toLocaleString('id-ID'):m};
 function form(judul,isian,a,tetap={}){
-  const d=$('#d');
-  d.innerHTML=`<form><h2>${judul}</h2>${isian.map(([n,l,j='text',v='',o,opt])=>`<label>${l}${
+  $('#m').innerHTML=`<div class="c isian"><button type="button" id="batal">← Kembali</button><form><h1>${judul}</h1>${isian.map(([n,l,j='text',v='',o,opt])=>`<label class="${j==='area'?'penuh':''}">${l}${
     j==='select'?`<select name="${n}">${o.map(([k,t])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(t)}</option>`).join('')}</select>`
     :j==='area'?`<textarea name="${n}">${esc(v)}</textarea>`
     :`<input name="${n}" ${j==='rp'?`inputmode="numeric" data-rp value="${v===''?'':ribuan(v)}"`:`type="${j}" value="${esc(v)}"`} ${opt?'':'required'}>`}</label>`).join('')}
-  <p id="x"></p><button class="p">Simpan</button> <button type="button" onclick="$('#d').close()">Batal</button></form>`;
-  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=e.submitter,v={...tetap,...Object.fromEntries(new FormData(e.target))};
-    if(v.angka_jete==='')delete v.angka_jete;if(v.setuju)v.setuju=v.setuju==='ya';
-    b.disabled=true;$('#x').textContent='Menyimpan…';
-    try{await call(a,v);d.close();if(a==='gantiPassword')keluar();else muat()}catch(x){$('#x').textContent=x.message;b.disabled=false}};
-  d.showModal();
+  <p id="x" class="penuh"></p><button class="p">Simpan</button></form></div>`;
+  scrollTo(0,0);
+  $('#batal').onclick=()=>render();
+  $('#m form').onsubmit=async e=>{e.preventDefault();const v={...tetap,...Object.fromEntries(new FormData(e.target))};
+    if(v.setuju)v.setuju=v.setuju==='ya';
+    try{await call(a,v);if(a==='gantiPassword')keluar();else render()}catch(x){if($('#x'))$('#x').textContent=x.message}};
 }
 document.addEventListener('input',e=>{if(e.target.dataset.rp!==undefined)e.target.value=ribuan(e.target.value)});
 document.addEventListener('paste',e=>{if(e.target.dataset.rp===undefined)return;e.preventDefault();
