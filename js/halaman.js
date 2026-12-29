@@ -186,7 +186,7 @@ const halaman={
 };
 function render(){
   aksi=[];grafik.forEach(g=>g.destroy());grafik=[];
-  const tabs=admin()?['Dashboard','Briefing','Rekonsiliasi','Pengajuan','Setor Video','Link','KPI','Kelola','Log']:['Dashboard','Laporan','Setor Video','Briefing','Pengajuan'];
+  const tabs=admin()?['Dashboard','Briefing','Rekonsiliasi','Pengajuan','Link','KPI','Kelola','Log']:['Dashboard','Laporan','Setor Video','Briefing','Pengajuan'];
   if(!tabs.includes(tab))tab='Dashboard';
   $('#h').hidden=false;
   $('#h').innerHTML=`<b>Laporan Sales</b>${tabs.map((t,i)=>on(()=>{tab=t;$('#h').classList.remove('buka');if(t==='Dashboard'&&rentang.nama)return gantiBulan(D.bulan);render()},`<i class="fa-solid fa-${halaman[t][0]}"></i>${t}${t==='Pengajuan'?`<em class="nb" id="nb" ${perluTindakan()?'':'hidden'}>${perluTindakan()}</em>`:''}`,(t===tab?'on ':'')+(i>2?'lain':''))).join('')}${on(()=>$('#h').classList.toggle('buka'),'<i class="fa-solid fa-ellipsis"></i>Lainnya','menu')}
