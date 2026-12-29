@@ -249,3 +249,15 @@ function pasangHint(){
 }
 new MutationObserver(pasangHint).observe(document.body,{childList:true,subtree:true});
 location.hash.startsWith('#lihat=')||(token?muat():login());
+
+/* HP tidak punya hover: tekan lama untuk melihat hint, tanpa menjalankan tombolnya */
+let tahan,tampilTip=false;
+const batalTahan=()=>clearTimeout(tahan);
+document.addEventListener('touchstart',e=>{
+  batalTahan();tampilTip=false;document.querySelector('.tip')?.remove();
+  const el=e.target.closest('[title]');if(!el||el.matches('input,select,textarea'))return;
+  tahan=setTimeout(()=>{tampilTip=true;const t=document.createElement('div');t.className='tip';t.setAttribute('role','tooltip');t.textContent=el.title;
+    (el.closest('dialog')||document.body).append(t);setTimeout(()=>t.remove(),4000)},500);
+},{passive:true});
+['touchend','touchmove','touchcancel'].forEach(n=>document.addEventListener(n,batalTahan,{passive:true}));
+document.addEventListener('click',e=>{if(tampilTip){tampilTip=false;e.preventDefault();e.stopPropagation()}},true);
