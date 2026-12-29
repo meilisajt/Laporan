@@ -208,7 +208,7 @@ const halaman={
   Dashboard:['chart-line',dashboard],
   Briefing:['sun',briefing],
   'Setor Video':['video',setorVideo],
-  Laporan:['pen-to-square',()=>`<h1>Laporan saya</h1><p>${on(()=>lapor(D.toko[0]?.toko_kode,D.toko[0]?.hari_ini),'Isi laporan','p')}</p><div class="c">${tbl(['Tanggal','Toko','Omzet kotor','Flash sale','Diinput',''],[...D.laporan].reverse().map(l=>[tg(l.tanggal_data),esc(toko(l.toko_kode)),rb(l.omset_kotor),deret(flashLink(l),'Flash'),esc(l.diinput_oleh+', '+l.waktu_input),on(()=>lapor(l.toko_kode,l.tanggal_data),'Ubah')]))}</div>`],
+  Laporan:['pen-to-square',()=>`<h1>Laporan saya</h1><p>${on(()=>lapor('',D.toko[0]?.hari_ini),'Isi laporan','p')}</p><div class="c">${tbl(['Tanggal','Toko','Omzet kotor','Flash sale','Diinput',''],[...D.laporan].reverse().map(l=>[tg(l.tanggal_data),esc(toko(l.toko_kode)),rb(l.omset_kotor),deret(flashLink(l),'Flash'),esc(l.diinput_oleh+', '+l.waktu_input),on(()=>lapor(l.toko_kode,l.tanggal_data),'Ubah')]))}</div>`],
   Pengajuan:['inbox',halamanAjuan],
   Link:['link',halamanLink],KPI:['gauge-high',kpi],
   Rekonsiliasi:['scale-balanced',rekonsiliasi],Kelola:['gear',kelola],
@@ -219,7 +219,7 @@ function render(){
   const tabs=admin()?['Dashboard','Briefing','Rekonsiliasi','Pengajuan','Link','KPI','Kelola','Log']:['Dashboard','Laporan','Setor Video','Briefing','Pengajuan'];
   if(!tabs.includes(tab))tab='Dashboard';
   $('#h').hidden=false;
-  $('#h').innerHTML=`<b>Laporan Sales</b>${tabs.map((t,i)=>on(()=>{tab=t;$('#h').classList.remove('buka');if(t==='Dashboard'&&rentang.nama)return gantiBulan(D.bulan);render()},`<i class="fa-solid fa-${halaman[t][0]}"></i>${t}${t==='Pengajuan'?`<em class="nb" id="nb" ${perluTindakan()?'':'hidden'}>${perluTindakan()}</em>`:''}`,(t===tab?'on ':'')+(i>2?'lain':''))).join('')}${on(()=>$('#h').classList.toggle('buka'),'<i class="fa-solid fa-ellipsis"></i>Lainnya','menu')}
+  $('#h').innerHTML=`<b><img src="assets/brand/logo-day.svg" alt="Laporan Sales" width="160" height="36" onerror="this.replaceWith(this.alt)"></b>${tabs.map((t,i)=>on(()=>{tab=t;$('#h').classList.remove('buka');if(t==='Dashboard'&&rentang.nama)return gantiBulan(D.bulan);render()},`<i class="fa-solid fa-${halaman[t][0]}"></i>${t}${t==='Pengajuan'?`<em class="nb" id="nb" ${perluTindakan()?'':'hidden'}>${perluTindakan()}</em>`:''}`,(t===tab?'on ':'')+(i>2?'lain':''))).join('')}${on(()=>$('#h').classList.toggle('buka'),'<i class="fa-solid fa-ellipsis"></i>Lainnya','menu')}
   ${on(()=>form('Ganti password',[['lama','Password lama','password'],['baru','Password baru (min. 8)','password']],'gantiPassword'),'<i class="fa-solid fa-key"></i>Password','end lain')}${on(async()=>{try{await call('logout')}catch(e){}keluar()},'<i class="fa-solid fa-right-from-bracket"></i>Keluar','lain')}`;
   $('#m').innerHTML=halaman[tab][1]();
   if($('#bl'))$('#bl').onchange=e=>gantiBulan(e.target.value);

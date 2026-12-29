@@ -38,7 +38,7 @@ function login(){
 }
 /* isian: [nama, label, jenis, nilai, opsi/pilihan, boleh kosong] */
 const ribuan=s=>{const m=String(s).trim().startsWith('-')?'-':'',n=String(s).replace(/\D/g,'');return n?m+Number(n).toLocaleString('id-ID'):m};
-function form(judul,isian,a,tetap={}){
+function form(judul,isian,a,tetap={},konfirmasi){
   $('#m').innerHTML=`<div class="c isian"><button type="button" id="batal">← Kembali</button><form><h1>${judul}</h1>${isian.map(([n,l,j='text',v='',o,opt])=>`<label class="${j==='area'?'penuh':''}">${l}${
     j==='select'?`<select name="${n}">${o.map(([k,t])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(t)}</option>`).join('')}</select>`
     :j==='area'?`<textarea name="${n}">${esc(v)}</textarea>`
@@ -48,6 +48,7 @@ function form(judul,isian,a,tetap={}){
   $('#batal').onclick=()=>render();
   $('#m form').onsubmit=async e=>{e.preventDefault();const v={...tetap,...Object.fromEntries(new FormData(e.target))};
     if(v.setuju)v.setuju=v.setuju==='ya';
+    if(konfirmasi&&!await konfirmasi(v))return;
     try{await call(a,v);if(a==='gantiPassword')keluar();else render()}catch(x){if($('#x'))$('#x').textContent=x.message}};
 }
 document.addEventListener('input',e=>{if(e.target.dataset.rp!==undefined)e.target.value=ribuan(e.target.value)});
@@ -55,14 +56,52 @@ document.addEventListener('paste',e=>{if(e.target.dataset.rp===undefined)return;
   e.target.value=ribuan(e.clipboardData.getData('text').replace(/rp\.?|idr|\s/gi,'').replace(/,-$/,'').replace(/[.,]\d{1,2}$/,''))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)aksi[b.dataset.a]()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('td[data-a],div[data-a]'))aksi[e.target.dataset.a]()});
-
 const opsiToko=()=>D.toko.map(t=>[t.toko_kode,t.nama_toko]);
+const svg=d=>`<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IK={toko:svg('<path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6"/>'),cek:svg('<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'),belum:svg('<circle cx="12" cy="12" r="9"/>')};
+/* true/false dari data yang sudah dimuat; null bila tanggalnya di luar data (status tidak ditampilkan) */
+function sudahLapor(k,t){
+  const sama=x=>x.toko_kode===k&&x.tanggal_data===t;
+  if((D.terisi||[]).includes(k+'|'+t)||D.laporan.some(sama)||(D.laporan_bulan||[]).some(sama))return true;
+  return (D.belum_lapor||[]).some(b=>b.toko_kode===k&&b.tanggal===t)||t.slice(0,7)===D.bulan?false:null;
+}
+function pilihToko(t){
+  const hari=D.toko[0]?.hari_ini;t=t||hari;
+  $('#m').innerHTML=`<div class="isian pilih"><button type="button" id="batal">← Kembali</button><h1>Pilih toko yang akan dilaporkan</h1>
+  <label class="tglp">Tanggal data<input type="date" id="tp" value="${t}" max="${hari}"></label>
+  <div class="kartu">${D.toko.map(x=>{const s=sudahLapor(x.toko_kode,t);return `<button type="button" class="toko" data-k="${esc(x.toko_kode)}">${IK.toko}<span><b>${esc(x.nama_toko)}</b><small>${esc(x.toko_kode)}</small>${s===null?'':`<span class="status ${s?'ok':''}">${s?IK.cek+'Sudah dilaporkan':IK.belum+'Belum dilaporkan'}</span>`}</span></button>`}).join('')||'<p>Belum ada toko yang ditugaskan. Hubungi admin.</p>'}</div></div>`;
+  scrollTo(0,0);
+  $('#batal').onclick=()=>render();
+  $('#tp').onchange=e=>{if(e.target.value)pilihToko(e.target.value)};
+  document.querySelectorAll('.toko').forEach(b=>b.onclick=()=>bukaSusulan(b.dataset.k,$('#tp').value||t));
+}
+/* dari pemilih toko: tanggal yang sudah lewat batas tetap lewat jalur pengajuan */
+function bukaSusulan(k,t){
+  const batas=D.batas?.[k];
+  if(!admin()&&batas&&t<batas)return susulan({toko_kode:k,tanggal:t,perluPengajuan:true});
+  lapor(k,t);
+}
+function konfirmasiLapor(v){
+  const d=$('#d'),ganti=sudahLapor(v.toko_kode,v.tanggal_data);
+  d.innerHTML=`<form method="dialog"><h2>Simpan laporan ini?</h2><div class="rinci"><div><small>Toko</small><b>${esc(toko(v.toko_kode))}</b></div><div><small>Tanggal data</small><b>${tg(v.tanggal_data)}</b></div></div>
+  ${ganti?'<p>Laporan untuk toko dan tanggal ini sudah ada dan akan diganti.</p>':''}<div class="bar"><button value="">Periksa lagi</button><button class="p" value="ya">Simpan laporan</button></div></form>`;
+  d.returnValue='';d.showModal();
+  return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue==='ya'),{once:true}));
+}
 function lapor(k,t){
+  const s=D.toko.find(x=>x.toko_kode===k);
+  if(!s)return pilihToko(t);
   const l=[...D.laporan,...(D.laporan_bulan||[])].find(x=>x.toko_kode===k&&x.tanggal_data===t)||{};
   const f=(n,label,j,opt)=>[n,label,j,l[n]??'',null,opt];
-  form('Laporan harian',[['toko_kode','Toko','select',k,opsiToko()],['tanggal_data','Tanggal data','date',t],
+  form('Laporan harian',[['tanggal_data','Tanggal data','date',t],
     f('omset_kotor','Omset kotor','rp'),f('pesanan_batal','Pesanan batal (Rp)','rp'),f('jumlah_order','Jumlah order','rp'),f('pengunjung','Pengunjung','rp'),f('biaya_iklan','Biaya iklan','rp'),
-    f('link_flash_sale','Link flash sale 1','url'),f('link_flash_sale_2','Link flash sale 2','url'),f('link_flash_sale_3','Link flash sale 3','url'),f('kendala','Kendala','area',1),f('butuh_bantuan','Butuh bantuan?','area',1),f('produk_habis','Produk habis','area',1)],'kirimLaporan');
+    f('link_flash_sale','Link flash sale 1','url'),f('link_flash_sale_2','Link flash sale 2','url'),f('link_flash_sale_3','Link flash sale 3','url'),f('kendala','Kendala','area',1),f('butuh_bantuan','Butuh bantuan?','area',1),f('produk_habis','Produk habis','area',1)],'kirimLaporan',{toko_kode:k},konfirmasiLapor);
+  const fm=$('#m form');let diubah=false;
+  fm.insertAdjacentHTML('afterbegin',`<div class="identitas penuh">${IK.toko}<div><small>TOKO YANG SEDANG DILAPORKAN</small><b>${esc(s.nama_toko)}</b><small>${esc(k)}</small></div><button type="button" id="gt">Ganti toko</button></div>`);
+  fm.addEventListener('input',e=>{if(e.target.name!=='tanggal_data')diubah=true});
+  $('#gt').onclick=()=>{if(!diubah||confirm(`Isian untuk ${s.nama_toko} belum disimpan dan akan dibuang. Ganti toko?`))pilihToko(fm.tanggal_data.value)};
+  // form belum diisi: ganti tanggal memuat ulang data tanggal itu
+  fm.tanggal_data.onchange=e=>{if(!diubah&&e.target.value)bukaSusulan(k,e.target.value)};
 }
 function susulan(b){
   const ok=D.pengajuan.some(p=>p.status==='DISETUJUI'&&p.toko_kode===b.toko_kode&&p.tanggal_data===b.tanggal&&p.pemohon===D.user.username);
