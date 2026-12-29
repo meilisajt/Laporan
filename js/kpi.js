@@ -18,19 +18,27 @@ function capaiKpi(A,k,daftar,ym){
   const n=wajib.filter(t=>ada.has(t)).length;
   return {n,dari:wajib.length,persen:bagi(n,wajib.length),capai:wajib.length>0&&n===wajib.length};
 }
+/* JETE dan non-JETE hanya dihitung dari minggu yang All Brand DAN JETE-nya sudah terisi */
+function porsi(minggu){
+  const x=minggu.filter(m=>m.admin!==null&&m.jete!==null),all=jml(x,m=>m.admin),jete=jml(x,m=>m.jete);
+  return x.length?{jete,nonJete:all-jete,porsiJete:bagi(jete,all),mingguJete:x.length}
+    :{jete:null,nonJete:null,porsiJete:null,mingguJete:0};
+}
 function toko(A,k,ym){
   const awal=ym+'-01',akhir=akhirBulan(ym);
-  const target=(A.target.find(x=>x.k===k&&x.bulan===ym)||{}).all||0;
+  const tgt=A.target.find(x=>x.k===k&&x.bulan===ym)||{};
+  const target=tgt.all||0,targetJete=tgt.jete||0,targetNon=target?Math.max(0,target-targetJete):0;
   const mg=minggu(ym).map(m=>{
     const a=A.admin.find(x=>x.k===k&&x.bulan===ym&&x.periode==='M'+m.w),r=baris(A,k,m.dari,m.sampai),sales=jml(r,net);
     const admin=a?a.angka:null;
-    return {...m,admin,sales,selisih:admin===null?null:admin-sales,hariKerja:kerja(A,k,m.dari,m.sampai).length,iklan:jml(r,l=>l.iklan)};
+    const j=(A.jeteMinggu||[]).find(x=>x.k===k&&x.bulan===ym&&x.periode==='M'+m.w),jete=j?j.angka:null;
+    return {...m,admin,jete,sales,selisih:admin===null?null:admin-sales,hariKerja:kerja(A,k,m.dari,m.sampai).length,iklan:jml(r,l=>l.iklan)};
   });
   const tutup=mg.filter(m=>m.admin!==null),omzet=tutup.length?jml(tutup,m=>m.admin):null;
   const hariBulan=kerja(A,k,awal,akhir).length,hariTutup=jml(tutup,m=>m.hariKerja);
   const sisa=target?Math.max(0,target-(omzet||0)):null;
   const sisaHari=A.hari>akhir?0:kerja(A,k,A.hari>awal?A.hari:awal,akhir).length;
-  return {k,target,minggu:mg,omzet,persen:target&&omzet!==null?omzet/target:null,sisa,sisaHari,
+  return {k,target,targetJete,targetNon,...porsi(mg),minggu:mg,omzet,persen:target&&omzet!==null?omzet/target:null,sisa,sisaHari,
     perHari:sisa!==null&&sisaHari?Math.ceil(sisa/sisaHari):null,
     kurang:target&&tutup.length?Math.max(0,Math.round(target/hariBulan*hariTutup-omzet)):null,
     selisih:tutup.length?jml(tutup,m=>m.selisih):null,
@@ -51,7 +59,8 @@ function ringkas(A,ids,ym,w){
   const r=A.laporan.filter(l=>ids.includes(l.k)&&l.t>=dari&&l.t<=sampai);
   const tutup=semua.flatMap(t=>t.minggu.filter(m=>(!w||m.w===w)&&m.admin!==null));
   const omzet=tutup.length?jml(tutup,m=>m.admin):null,iklanTutup=jml(tutup,m=>m.iklan);
-  return {toko:semua,dari,sampai,omzet,order:jml(r,l=>l.order),pengunjung:jml(r,l=>l.pengunjung),iklan:jml(r,l=>l.iklan),
+  return {...porsi(tutup),target:jml(semua,t=>t.target),targetJete:jml(semua,t=>t.targetJete),targetNon:jml(semua,t=>t.targetNon),
+    mingguTutup:tutup.length,toko:semua,dari,sampai,omzet,order:jml(r,l=>l.order),pengunjung:jml(r,l=>l.pengunjung),iklan:jml(r,l=>l.iklan),
     roas:omzet===null?null:bagi(omzet,iklanTutup),iklanTutup,
     perMinggu:[1,2,3,4].map(n=>{const x=semua.map(t=>t.minggu[n-1]).filter(m=>m.admin!==null);return {w:n,omzet:x.length?jml(x,m=>m.admin):null,toko:x.length}}),
     perHari:hari(dari,sampai).map(h=>({t:h,omzet:jml(r.filter(l=>l.t===h),net)}))};
