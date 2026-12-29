@@ -7,7 +7,7 @@ const on=(f,label,cls='')=>`<button class="${cls}" data-a="${aksi.push(f)-1}">${
 const tbl=(h,r)=>r.length?`<div class="w"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`:'<p><small>Belum ada data.</small></p>';
 const toko=k=>(D.toko.find(t=>t.toko_kode===k)||{nama_toko:k}).nama_toko;
 const link=(u,l)=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`:'-';
-const admin=()=>D.user.role!=='SALES';
+const admin=()=>!!D.user&&D.user.role!=='SALES';
 
 function pesan(t,gagal){const x=document.createElement('div');x.className='toast'+(gagal?' beda':'');x.setAttribute('role','status');x.textContent=t;document.body.append(x);setTimeout(()=>x.remove(),3500)}
 let sibuk=0;
@@ -54,14 +54,15 @@ document.addEventListener('input',e=>{if(e.target.dataset.rp!==undefined)e.targe
 document.addEventListener('paste',e=>{if(e.target.dataset.rp===undefined)return;e.preventDefault();
   e.target.value=ribuan(e.clipboardData.getData('text').replace(/rp\.?|idr|\s/gi,'').replace(/,-$/,'').replace(/[.,]\d{1,2}$/,''))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)aksi[b.dataset.a]()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('td[data-a],div[data-a]'))aksi[e.target.dataset.a]()});
 
 const opsiToko=()=>D.toko.map(t=>[t.toko_kode,t.nama_toko]);
 function lapor(k,t){
-  const l=D.laporan.find(x=>x.toko_kode===k&&x.tanggal_data===t)||{};
+  const l=[...D.laporan,...(D.laporan_bulan||[])].find(x=>x.toko_kode===k&&x.tanggal_data===t)||{};
   const f=(n,label,j,opt)=>[n,label,j,l[n]??'',null,opt];
   form('Laporan harian',[['toko_kode','Toko','select',k,opsiToko()],['tanggal_data','Tanggal data','date',t],
     f('omset_kotor','Omset kotor','rp'),f('pesanan_batal','Pesanan batal (Rp)','rp'),f('jumlah_order','Jumlah order','rp'),f('pengunjung','Pengunjung','rp'),f('biaya_iklan','Biaya iklan','rp'),
-    f('link_video','Link video','url'),f('link_flash_sale','Link flash sale','url'),f('kendala','Kendala','area',1),f('butuh_bantuan','Butuh bantuan?','area',1),f('produk_habis','Produk habis','area',1)],'kirimLaporan');
+    f('link_flash_sale','Link flash sale 1','url'),f('link_flash_sale_2','Link flash sale 2','url'),f('link_flash_sale_3','Link flash sale 3','url'),f('kendala','Kendala','area',1),f('butuh_bantuan','Butuh bantuan?','area',1),f('produk_habis','Produk habis','area',1)],'kirimLaporan');
 }
 function susulan(b){
   const ok=D.pengajuan.some(p=>p.status==='DISETUJUI'&&p.toko_kode===b.toko_kode&&p.tanggal_data===b.tanggal&&p.pemohon===D.user.username);
