@@ -70,6 +70,8 @@ async function ambil(){
   if(!token||!D?.user)return;terakhir=Date.now();
   try{const r=await(await fetch(api,{method:'POST',body:JSON.stringify({aksi:'notif',token,data:{}})})).json();if(r.ok){daftar=r.data;gambar()}}catch(e){}
 }
+/* klik di luar panel = tertutup */
+document.addEventListener('click',e=>{if(buka&&!e.target.closest('#ntf')){buka=false;gambar()}},true);
 const renderAsli=render;
 render=function(){renderAsli();if(pemilik!==D.user.username){pemilik=D.user.username;daftar=[];terakhir=0}gambar();if(Date.now()-terakhir>60000)ambil()};
 const keluarAsli=keluar;

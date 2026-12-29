@@ -2,11 +2,11 @@
 (function(){
 const gaya=document.createElement('style');
 gaya.textContent=`#fs{position:relative;display:inline-block}#fsb{min-width:min(400px,80vw);text-align:left}#fsb b{margin-right:14px}
-.fsp{position:absolute;top:calc(100% + 4px);left:0;z-index:50;display:flex;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 32px #0003}
-.fsp button{border:0;background:none;border-radius:4px}.fsp .menu-f{display:flex;flex-direction:column;border-right:1px solid var(--line);padding:12px 0;min-width:180px}.fsp .menu-f button{text-align:left;padding:10px 16px}.fsp .menu-f .on{color:#ee4d2d;background:none}
+.fsp{position:absolute;top:calc(100% + 4px);left:0;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 32px #0003}
+.fsp .badan{display:flex}.fsp button{border:0;background:none;border-radius:4px}.fsp .kaki{display:flex;gap:10px;align-items:center;justify-content:flex-end;border-top:1px solid var(--line);padding:10px 14px}.fsp .kaki small{margin-right:auto}.fsp .kaki .p{background:#ee4d2d;color:#fff;padding:8px 16px}.fsp .menu-f{display:flex;flex-direction:column;border-right:1px solid var(--line);padding:12px 0;min-width:180px}.fsp .menu-f button{text-align:left;padding:10px 16px}.fsp .menu-f .on{color:#ee4d2d;background:none}
 .fsp .bl{padding:10px 14px;width:280px}.fsp .kpl{display:flex;justify-content:space-between;align-items:center}.fsp .petak{display:grid;grid-template-columns:repeat(7,1fr);row-gap:6px;text-align:center;margin-top:8px}.fsp .petak button{padding:6px 0;border-radius:0}
 .fsp .petak .di{background:#feefec}.fsp .petak .ujung{background:#ee4d2d;color:#fff;border-radius:4px}.fsp button:disabled{opacity:.3}
-@media(max-width:760px){.fsp{flex-direction:column;width:min(300px,92vw);max-height:60vh;overflow:auto}.fsp .kanan{display:none}.fsp .menu-f{border:0}}`;
+@media(max-width:760px){.fsp .badan{flex-direction:column}.fsp .kaki{flex-wrap:wrap;position:sticky;bottom:0;background:var(--card)}.fsp{width:min(300px,92vw);max-height:60vh;overflow:auto}.fsp .kanan{display:none}.fsp .menu-f{border:0}}`;
 document.head.append(gaya);
 
 let p={ym:'',a:null,b:null},terbuka=false;
@@ -44,7 +44,8 @@ function kalender(ym,kanan){
 }
 function panelFilter(){
   const n=aktif().nama,item=(v,l)=>`<button type="button" data-f="preset" data-v="${v}" class="${n===l?'on':''}">${l}</button>`;
-  return `<div class="fsp"><div class="menu-f">${item('m','Minggu ini')}${item('b','Dalam bulan ini')}${item('3','Dalam 3 bulan terakhir')}<small style="padding:10px 16px">Pilih tanggal: klik tanggal awal lalu akhir, atau klik nama bulan.</small></div>${kalender(p.ym)}${kalender(geserBulan(p.ym,1),1)}</div>`;
+  return `<div class="fsp"><div class="badan"><div class="menu-f">${item('m','Minggu ini')}${item('b','Dalam bulan ini')}${item('3','Dalam 3 bulan terakhir')}<small style="padding:10px 16px">Pilih tanggal awal lalu akhir (atau klik nama bulan), kemudian Terapkan filter.</small></div>${kalender(p.ym)}${kalender(geserBulan(p.ym,1),1)}</div><div class="kaki"><small>${p.a?dmy(p.a)+' - '+(p.b?dmy(p.b):'pilih tanggal akhir'):'Pilih tanggal awal'}</small>
+  <button type="button" data-f="batal">Batal</button><button type="button" class="p" data-f="terapkan" ${p.a?'':'disabled'}>Terapkan filter</button></div></div>`;
 }
 function barisFilter(){
   const x=aktif();terbuka=false;
@@ -57,10 +58,13 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#fsb')){terbuka=!terbuka;if(terbuka){const x=aktif();p={ym:min(x.dari.slice(0,7),bulanIni()),a:x.dari,b:x.sampai}}return gambarPanel()}
   const t=e.target.closest('[data-f]');if(!t||t.disabled)return;const {f,v}=t.dataset;
   if(f==='preset')return preset(v);
-  if(f==='bulan')return pakai(v+'-01',min(KPI.akhirBulan(v),D.analitik.hari));
+  if(f==='batal'){terbuka=false;return gambarPanel()}
+  if(f==='terapkan')return pakai(p.a,p.b||p.a);
+  if(f==='bulan'){p.a=v+'-01';p.b=min(KPI.akhirBulan(v),D.analitik.hari)}
+  else
   if(f==='nav')p.ym=min(geserBulan(p.ym,+v),bulanIni());
   else if(!p.a||p.b||v<p.a){p.a=v;p.b=null}
-  else return pakai(p.a,v);
+  else p.b=v;
   gambarPanel();
 },true);
 
@@ -101,6 +105,12 @@ snapshot=function(){
     tabel:[t('Ringkasan',['Angka','Nilai'],['s','x'],[['Omzet All Brand',h.isi?h.all:null,'rp'],['Omzet JETE',h.leng?h.jete:null,'rp'],['Omzet non-JETE',h.leng?h.dasar-h.jete:null,'rp'],['Porsi JETE',h.dasar?h.jete/h.dasar:null,'pc'],['Total order',jml_(l=>l.order),'n'],['Pengunjung',jml_(l=>l.pengunjung),'n'],['Biaya iklan',jml_(l=>l.iklan),'rp'],['ROAS',h.it?h.all/h.it:null,'x1']]),
       t('Per toko',['Toko','All Brand','JETE','Input sales','Order','Pengunjung','Biaya iklan'],['s','rp','rp','rp','n','n','rp'],h.baris.map(x=>[toko(x.k),x.isi?x.all:null,x.lengkap?x.jete:null,total(x.r,omzetNet),total(x.r,l=>l.order),total(x.r,l=>l.pengunjung),total(x.r,l=>l.iklan)]))]};
 };
+
+/* klik di luar popup = tertutup (dialog rincian dan menu Lainnya) */
+let tekanLuar=false;
+const diLuar=e=>{const d=$('#d'),k=d.getBoundingClientRect();return e.target===d&&(e.clientX<k.left||e.clientX>k.right||e.clientY<k.top||e.clientY>k.bottom)};
+document.addEventListener('mousedown',e=>{tekanLuar=diLuar(e)},true);
+document.addEventListener('click',e=>{if(tekanLuar&&diLuar(e))$('#d').close();tekanLuar=false;if(!e.target.closest('#h'))$('#h').classList.remove('buka')},true);
 
 /* bulan dipakai bersama semua menu: beri tahu kalau yang terpilih belum ada datanya */
 const kpiAsli=halaman.KPI[1];
