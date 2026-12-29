@@ -14,7 +14,7 @@ function aktual(A,k,a,b,sales){
   if(a>b)return 0;
   let v=jml(baris(A,k,a,b,sales),net);
   if(sales)return v;
-  A.admin.filter(x=>x.k===k&&x.periode!=='KOREKSI').forEach(x=>{
+  A.admin.filter(x=>x.k===k).forEach(x=>{
     const w=+x.periode[1],akhir=akhirBulan(x.bulan);
     const d=x.periode==='KOREKSI'?x.bulan+'-01':x.bulan+'-'+String(7*w-6).padStart(2,'0');
     const s=x.periode==='KOREKSI'||w===4?akhir:x.bulan+'-'+String(7*w).padStart(2,'0');

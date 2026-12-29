@@ -15,7 +15,7 @@ function snapshot(f){
 const tampilNilai=(v,tipe)=>v===null||v===undefined?'Data belum tersedia':tipe==='rp'?rp(Math.round(v)):tipe==='pc'?pc(v):tipe==='x1'?v.toFixed(1)+'x':tipe==='n'?rb(v):String(v);
 const sel_=(tb,r,i)=>tampilNilai(r[i],tb.tipe[i]==='x'?r[2]:tb.tipe[i]);
 const isiTabel=(tb,dari=0,n=999)=>tbl(tb.kolom,tb.baris.slice(dari,dari+n).map(r=>tb.kolom.map((_,i)=>esc(sel_(tb,r,i)))));
-const filterKini=()=>({toko:tokoPilih(),sales:saring.sales});
+const filterKini=()=>({toko:D.toko.some(t=>t.toko_kode===saring.toko)?[saring.toko]:D.toko.map(t=>t.toko_kode),sales:saring.sales});
 function unduh(blob,nama){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const muatSkrip=src=>new Promise((ok,gagal)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();gagal(Error('Gagal memuat library. Periksa koneksi.'))};document.head.append(s)});
 const CDN='https://cdn.jsdelivr.net/npm/';
@@ -50,18 +50,31 @@ async function ekspor(jenis){
   }catch(e){pesan(e.message,1)}
 }
 function presentasi(){
-  const S=snapshot(filterKini()),slide=[`<h1>Laporan Sales Doran</h1><p>${esc(S.periode)}</p><p>${esc(S.filter)}</p><small>Pembanding: ${esc(S.pembanding)} · Dibuat ${esc(S.dibuat)}</small>`];
-  S.tabel.slice(0,-1).forEach(t=>{if(t.judul==='Ringkasan')slide.push(`<h1>Ringkasan</h1><div class="g">${t.baris.map(r=>`<div class="c"><small>${esc(r[0])}</small><h1>${esc(sel_(t,r,1))}</h1></div>`).join('')}</div>`);
-    else for(let i=0;i<t.baris.length;i+=7)slide.push(`<h1>${esc(t.judul)}</h1>${isiTabel(t,i,7)}`)});
-  slide.push('<h1>Tren penjualan harian</h1><div class="ch"><canvas id="pc"></canvas></div>');
-  const el=document.createElement('div');el.id='pres';document.body.append(el);let k=0,g;
+  const semua=D.toko.map(t=>t.toko_kode),f={toko:saring.toko,sales:saring.sales};
+  const el=document.createElement('div');el.id='pres';document.body.append(el);let k=0,g,S;
   const tutup=()=>{g?.destroy();el.remove();removeEventListener('keydown',tombol);if(document.fullscreenElement)document.exitFullscreen()};
-  const gambar=()=>{g?.destroy();g=null;el.innerHTML=`<div class="isi">${slide[k]}</div><div class="nav"><button data-p="-1">‹ Sebelumnya</button><span>${k+1} / ${slide.length}</span><button data-p="1">Berikutnya ›</button><button data-p="0">Keluar</button></div>`;
-    if($('#pc'))g=new Chart($('#pc'),{type:'line',data:{labels:S.harian.map(h=>tg(h[0])),datasets:[{data:S.harian.map(h=>h[1]),borderColor:'#d40000',backgroundColor:'#d4000022',fill:true}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}}}})};
-  const geserS=n=>{k=Math.min(slide.length-1,Math.max(0,k+n));gambar()};
-  const tombol=e=>{if(e.key==='Escape')tutup();else if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();geserS(1)}else if(['ArrowLeft','PageUp'].includes(e.key))geserS(-1)};
-  addEventListener('keydown',tombol);el.onclick=e=>{const p=e.target.dataset.p;if(p!==undefined)p==='0'?tutup():geserS(+p)};
-  gambar();el.requestFullscreen?.().catch(()=>{});
+  const pilih=(id,daftar,kosong)=>`<select id="${id}" aria-label="${kosong}"><option value="">${kosong}</option>${daftar.map(([v,l])=>`<option value="${esc(v)}" ${f[id.slice(2)]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  const gambar=()=>{
+    let toko_=semua.includes(f.toko)?[f.toko]:semua;
+    if(f.sales&&!f.toko)toko_=semua.filter(c=>D.analitik.laporan.some(l=>l.k===c&&l.oleh===f.sales&&l.t>=D.rentang.dari&&l.t<=D.rentang.sampai));
+    S=snapshot({toko:toko_,sales:f.sales});
+    const cari=j=>S.tabel.find(t=>t.judul.startsWith(j)),R=cari('Ringkasan'),P=cari('Performa'),T=cari('Target');
+    /* satu tabel toko: performa periode digabung dengan target bulan */
+    const G={kolom:['Toko','Omzet bersih','Pertumbuhan','Order',...(T?['Target bulan','Capaian bulan','Sisa','Perlu per hari','Status']:['Gross AOV'])],
+      tipe:['s','rp','pc','n',...(T?['rp','pc','rp','rp','s']:['rp'])],
+      baris:P.baris.map(r=>{const t=T?.baris.find(x=>x[0]===r[0]);return [r[0],r[1],r[2],r[4],...(T?[t[1],t[3],t[4],t[5],t[7]]:[r[5]])]})};
+    const slide=[`<div class="kpi">${R.baris.map((r,i)=>`<div class="c"><small>${esc(r[0])}</small><b>${esc(sel_(R,r,1))}</b></div>`).join('')}</div><div class="c ch"><canvas id="pc"></canvas></div>`,
+      `<div class="c">${G.baris.length?isiTabel(G):'<p>Belum ada laporan untuk pilihan ini.</p>'}</div>`];
+    g?.destroy();g=null;
+    el.innerHTML=`<div class="atas"><div><b>Laporan Sales Doran</b><br><small>${esc(S.periode)} · Pembanding ${esc(S.pembanding)}</small></div>${pilih('f_toko',D.toko.map(t=>[t.toko_kode,t.nama_toko]),'Semua toko')}${D.user?pilih('f_sales',[...new Set(D.analitik.laporan.map(l=>l.oleh))].sort().map(n=>[n,namaUser(n)]),'Semua sales'):''}</div>
+      <div class="isi">${slide[k]}</div><div class="nav">${['Ringkasan','Per toko'].map((n,i)=>`<button data-k="${i}" class="${i===k?'aktif':''}">${n}</button>`).join('')}<button data-k="x">Keluar</button></div>`;
+    el.querySelectorAll('select').forEach(x=>x.onchange=()=>{f[x.id.slice(2)]=x.value;gambar()});
+    if($('#pc'))g=new Chart($('#pc'),{type:'line',data:{labels:S.harian.map(h=>tg(h[0])),datasets:[{label:'Omzet bersih harian',data:S.harian.map(h=>h[1]),borderColor:'#d40000',backgroundColor:'#d4000022',fill:true}]},options:{maintainAspectRatio:false,scales:{y:{ticks:{callback:v=>rb(v)}}}}});
+  };
+  const ke=n=>{k=Math.min(1,Math.max(0,n));gambar()};
+  const tombol=e=>{if(e.key==='Escape')tutup();else if(e.target.tagName!=='SELECT'){if(['ArrowRight','PageDown'].includes(e.key))ke(k+1);else if(['ArrowLeft','PageUp'].includes(e.key))ke(k-1)}};
+  addEventListener('keydown',tombol);el.onclick=e=>{const n=e.target.dataset.k;if(n!==undefined)n==='x'?tutup():ke(+n)};
+  document.activeElement?.blur();gambar();el.requestFullscreen?.().catch(()=>{});
 }
 /* tautan lihat tanpa login (dikelola admin) */
 async function bagikan(){
@@ -73,7 +86,7 @@ async function bagikan(){
     ${tbl(['Keterangan','Berlaku sampai',''],r.daftar.map(x=>[esc(x.label),tg(x.sampai),on(async()=>{await call('tautan',{cabut:x.id});$('#d').close();bagikan()},'Cabut')]))}`);
   }catch(e){pesan(e.message,1)}
 }
-const tombolLaporan=()=>`<div class="bar">${on(presentasi,'<i class="fa-solid fa-display"></i> Presentasi','p')}${['PDF','Excel','CSV'].map(j=>on(()=>ekspor(j),'Export '+j)).join('')}${D.user&&admin()?on(bagikan,'<i class="fa-solid fa-link"></i> Bagikan'):''}</div>`;
+const tombolLaporan=()=>`<div class="bar">${on(presentasi,'<i class="fa-solid fa-display"></i> Presentasi')}${['PDF','Excel','CSV'].map(j=>on(()=>ekspor(j),'Export '+j)).join('')}${D.user&&admin()?on(bagikan,'<i class="fa-solid fa-link"></i> Bagikan'):''}</div>`;
 /* halaman publik: hanya membaca */
 async function publik(){
   const kunci=location.hash.slice(7);
