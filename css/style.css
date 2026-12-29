@@ -46,7 +46,7 @@ dialog{width:min(560px,94vw);border:0;border-radius:14px;box-shadow:0 20px 60px 
 td.capai{background:#d9ead3}td.belum{background:#f4cccc}.tag.abu{background:var(--line);color:var(--mut)}.catatan{font-size:13px;color:var(--mut)}
 #keluarPres{position:fixed;right:12px;bottom:12px;z-index:10}body.pres #h,body.pres .saring{display:none}body.pres main{margin:0!important}
 @media(max-width:1000px){.lima{grid-template-columns:repeat(2,1fr)}}
-@media print{#h,.saring,#keluarPres,#load{display:none!important}#h:not([hidden])~main{margin:0}main{padding:0;animation:none}.c{break-inside:avoid}.w{overflow:visible}table{font-size:11px}th,td{padding:4px}.lima{grid-template-columns:repeat(5,1fr)}body{background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:landscape;margin:10mm}}
+@media print{#h,.saring,#keluarPres,#load{display:none!important}#h:not([hidden])~main{margin:0}main{padding:0;animation:none}.c{break-inside:avoid}.w{overflow:visible}table{font-size:11px}th,td{padding:4px}.lima{grid-template-columns:repeat(5,1fr)}body{background:var(--card)}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:landscape;margin:10mm}}
 
 .lima .angka{cursor:pointer}.lima .angka:hover{transform:translateY(-2px)}td.bisa{cursor:pointer}td.bisa:hover{box-shadow:inset 0 0 0 2px var(--red)}td.bisa:focus-visible,.klik:focus-visible{outline:3px solid var(--focus)}.garisbawah{text-decoration:underline}
 dialog{max-height:88vh;overflow:auto}dialog:has(table){width:min(900px,94vw)}dialog h3{font-size:15px;margin:18px 0 6px}
@@ -104,3 +104,52 @@ main{padding:60px 16px calc(96px + env(safe-area-inset-bottom,0px))}
 .identitas{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--soft);border:1px solid var(--red);border-radius:12px;padding:12px 16px;margin-bottom:8px}
 .identitas>div{flex:1;min-width:150px}.identitas b,.identitas small{display:block}.identitas b{font:700 18px/1.3 var(--head)}
 @media(max-width:767px){.identitas{padding:10px 60px 10px 12px;gap:8px}}
+
+/* Langkah 3: form dua kolom */
+.isian.lapor{max-width:1120px;margin-inline:auto;background:none;border:0;padding:0;box-shadow:none;animation:none;container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+.lapor>#batal{justify-self:start;grid-column:1/-1}
+.lapor>form{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0;align-content:start}
+.lapor fieldset{border:0;border-top:1px solid var(--line);margin:8px 0 0;padding:12px 0 0;min-width:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.lapor legend{font:600 17px/1.3 var(--head);padding:0 8px 0 0}
+.lapor fieldset .penuh{grid-column:1/-1}
+.galat{display:block;color:var(--red);font-size:13px;margin-top:4px}[aria-invalid=true]{border-color:var(--red)!important}
+.lapor aside{display:grid;gap:12px;min-width:0}
+.lapor details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.lapor summary{cursor:pointer;font:600 16px/1.6 var(--head)}
+.lapor aside ul{list-style:none;padding:0;margin:8px 0}.lapor aside li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-size:14px}
+.lapor aside .tips{list-style:disc;padding-left:18px}.lapor aside .tips li{display:list-item}
+
+@media screen and (min-width:1100px){.isian.lapor{grid-template-columns:minmax(0,1.7fr) minmax(260px,.9fr)}.lapor>form{grid-column:1}.lapor>aside{grid-column:2;grid-row:2}}
+
+/* Langkah 4: status & gerak */
+button,input,select,textarea,.tgl,.klik{transition:background-color .15s,border-color .15s,color .15s,transform .15s}
+button:active:not(:disabled){transform:scale(.98)}button:disabled{opacity:.55;cursor:not-allowed}
+input:hover:not(:disabled),select:hover,textarea:hover,.toko:hover{border-color:var(--mut)}
+.kosong{height:100%;display:grid;place-items:center;text-align:center;color:var(--mut);margin:0;padding:16px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}button:active{transform:none!important}}
+
+/* Pengaturan mengambang + mode gelap */
+#ntf .lonceng,#ntf .panel{right:68px}
+#set .roda{position:fixed;top:10px;right:14px;z-index:60;width:44px;height:44px;border-radius:50%;box-shadow:0 4px 14px #0003}
+#set .panel{position:fixed;top:62px;right:14px;z-index:61;width:200px;display:grid;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0004}
+#set .panel button{border:0;text-align:left;min-height:44px;background:none}#set .panel button:hover{background:var(--soft)}#set .panel i{width:26px}
+#h[hidden]~#set,body.pres #set{display:none}
+.identitas{top:calc(62px + env(safe-area-inset-top,0px))}
+@media(max-width:767px){#ntf .panel{right:14px}.identitas{padding-right:12px}}
+:where(input,select,textarea,button){background:var(--card);color:var(--ink)}
+:root{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111318;--card:#191d25;--ink:#f1f3f5;--mut:#a5adba;--line:#303744;--red:#e34a50;--red-hover:#f06a70;--soft:#392126;--focus:#6ea8fe}
+[data-theme=dark] body{background:var(--bg);color:var(--ink)}
+[data-theme=dark] :is(.tgl.terisi,td.capai){background:#17352a;color:#7fd6a8}
+[data-theme=dark] :is(.tgl.kosong,td.belum,.rk input.ubah){background:#3d2024;color:#ff9a9e}
+[data-theme=dark] .tgl.tunggu{background:#3a2e16;color:#f0c370}
+[data-theme=dark] .tgl.setuju{background:#1c2c45;color:#9cc2ff}
+[data-theme=dark] .status{color:#f0c370}[data-theme=dark] .status.ok{color:#7fd6a8}
+@media print{:root[data-theme=dark]{color-scheme:light;--bg:#fff;--card:#fff;--ink:#20242c;--mut:#667085;--line:#e5e7eb;--soft:#fcebec}}
+
+/* Animasi ganti tema: matahari/bulan muncul dari menu lalu meluncur ke kiri */
+.ganti-tema::view-transition-old(root),.ganti-tema::view-transition-new(root){animation:none;mix-blend-mode:normal}
+.surya{position:fixed;z-index:70;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;display:grid;place-items:center;font-size:26px;pointer-events:none;animation:terbit .85s ease-out forwards}
+.surya.light{background:#ffc83d;color:#fff;box-shadow:0 0 30px 14px #ffc83d88}
+.surya.dark{background:#c9d4ff;color:#27304f;box-shadow:0 0 30px 14px #8ea2ff66}
+@keyframes terbit{0%{transform:scale(.2);opacity:0}25%{opacity:1}100%{transform:translateX(-45vw) scale(2.2) rotate(120deg);opacity:0}}
