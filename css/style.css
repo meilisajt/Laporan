@@ -52,3 +52,10 @@ td.capai{background:#d9ead3}td.belum{background:#f4cccc}.tag.abu{background:var(
 dialog{max-height:88vh;overflow:auto}dialog:has(table){width:min(900px,94vw)}dialog h3{font-size:15px;margin:18px 0 6px}
 .rinci{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}.rinci div{background:var(--bg);border-radius:8px;padding:8px 12px}.rinci small,.rinci b{display:block}
 dialog h2:focus{outline:none}
+
+/* hint tekan-lama (HP), rekonsiliasi, rumus dashboard */
+.tip{position:fixed;left:12px;right:12px;bottom:84px;z-index:99;max-width:420px;margin:auto;background:var(--ink);color:var(--card);border-radius:10px;padding:12px 16px;font-size:14px;box-shadow:0 8px 24px #0004}
+@media(hover:none){button,th,td,.angka,.tag{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
+summary{cursor:pointer}details.info ul{line-height:1.5}
+input[data-f]{font-variant-numeric:tabular-nums}
+.w table:has(input[data-f]) td:first-child,.w table:has(input[data-f]) th:first-child{position:sticky;left:0;background:var(--card);min-width:150px;z-index:1}
