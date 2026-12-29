@@ -2,13 +2,17 @@
 function snapshot(){
   const M=model(),{R,w,ym,ids}=M,T=KPI.tren(D.analitik,ids,ym,w),t=(judul,kolom,tipe,baris)=>({judul,kolom,tipe,baris});
   const tabel=[
-    t('Ringkasan',['Angka','Nilai'],['s','x'],[['Omzet bersih (rekonsiliasi admin)',M.tertutup?R.omzet:null,'rp'],['Total order',R.order,'n'],['Pengunjung',R.pengunjung,'n'],['Biaya iklan',R.iklan,'rp'],['ROAS (minggu yang sudah direkonsiliasi)',R.roas,'x1']]),
+    t('Ringkasan',['Angka','Nilai'],['s','x'],[['Omzet All Brand (rekonsiliasi admin)',M.tertutup?R.omzet:null,'rp'],['Omzet JETE',R.jete,'rp'],['Omzet non-JETE',R.nonJete,'rp'],['Porsi JETE',R.porsiJete,'pc'],['Total order',R.order,'n'],['Pengunjung',R.pengunjung,'n'],['Biaya iklan',R.iklan,'rp'],['ROAS (minggu yang sudah direkonsiliasi)',R.roas,'x1']]),
     w?t('Toko minggu '+w,['Toko','Admin','Input sales','Selisih','Capaian bulan','Sisa target','Target minggu depan'],['s','rp','rp','rp','pc','rp','rp'],R.toko.map(x=>{const m=x.minggu[w-1],s=KPI.setelahMinggu(D.analitik,x,ym,w);return [toko(x.k),m.admin,m.sales,m.selisih,s.persen,s.sisa,s.depan]}))
      :t('Capaian per toko',['Toko','Target','Omzet','Target (%)','Sisa','Video','Flash sale'],['s','rp','rp','pc','rp','pc','pc'],R.toko.map(x=>[toko(x.k),x.target||null,x.omzet,x.persen,x.sisa,x.video.persen,x.flash.persen])),
     t('Selisih dan kekurangan',['Toko','Selisih input','Kekurangan target'],['s','rp','rp'],R.toko.map(x=>[toko(x.k),x.selisih,x.kurang])),
     t('Tren harian (input sales)',['Tanggal','Omzet','Tanggal pembanding','Omzet pembanding'],['s','rp','s','rp'],T.a.map((x,i)=>[x.t,x.omzet,T.b[i]?.t??'',T.b[i]?.omzet??null])),
     ...(w?[]:[t('Omzet per minggu',['Minggu','Omzet bersih'],['s','rp'],R.perMinggu.map(m=>['Minggu '+m.w,m.omzet]))])];
-  return {judul:M.judul,periode:M.periode,filter:'Toko: '+(M.ids.length===1?toko(M.ids[0]):'semua'),dibuat:new Date().toLocaleString('id-ID'),
+  const grafik=[w?{judul:'Omzet bersih harian',jenis:'bar',label:R.perHari.map(h=>tgPendek(h.t)),seri:[['Omzet',R.perHari.map(h=>h.omzet||null)]]}
+      :{judul:'Omzet bersih per minggu',jenis:'bar',label:R.perMinggu.map(m=>'Minggu '+m.w),seri:[['Omzet',R.perMinggu.map(m=>m.omzet)]]},
+    {judul:'Tren input sales: periode ini dan sebelumnya',jenis:'line',label:T.a.map(x=>tgPendek(x.t)),seri:[['Periode ini',T.a.map(x=>x.ada?x.omzet:null)],['Sebelumnya',T.a.map((_,i)=>T.b[i]?.ada?T.b[i].omzet:null)]]},
+    ...(w?[{judul:'Capaian target bulan sampai minggu '+w+' (%)',jenis:'bar',datar:true,label:R.toko.map(x=>toko(x.k)),seri:[['Capaian',R.toko.map(x=>{const p=KPI.setelahMinggu(D.analitik,x,ym,w).persen;return p===null?null:Math.round(p*100)})]]}]:[])];
+  return {grafik,judul:M.judul,periode:M.periode,filter:'Toko: '+(M.ids.length===1?toko(M.ids[0]):'semua'),dibuat:new Date().toLocaleString('id-ID'),
     nama:(w?'Laporan_Mingguan_'+ym+'_M'+w:'Laporan_Bulanan_'+ym),tabel};
 }
 const tampilNilai=(v,tipe)=>v===null||v===undefined?'-':tipe==='rp'?rp(Math.round(v)):tipe==='pc'?pc(v):tipe==='x1'?v.toFixed(1):tipe==='n'?rb(v):String(v);
@@ -16,6 +20,14 @@ const sel_=(tb,r,i)=>tampilNilai(r[i],tb.tipe[i]==='x'?r[2]:tb.tipe[i]);
 function unduh(blob,nama){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const muatSkrip=src=>new Promise((ok,gagal)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();gagal(Error('Gagal memuat library. Periksa koneksi.'))};document.head.append(s)});
 const CDN='https://cdn.jsdelivr.net/npm/';
+/* grafik digambar ulang di kanvas tersembunyi lalu dijadikan gambar PNG */
+function gambarGrafik(g){
+  const c=document.createElement('canvas');c.width=1100;c.height=420;
+  const chart=new Chart(c,{type:g.jenis,data:{labels:g.label,datasets:g.seri.map(([label,data],i)=>({label,data,spanGaps:true,backgroundColor:i?'#9aa0ab':'#d40000',borderColor:i?'#9aa0ab':'#d40000',borderDash:i?[6,4]:[]}))},
+    options:{responsive:false,animation:false,devicePixelRatio:1.5,indexAxis:g.datar?'y':'x',scales:{[g.datar?'x':'y']:{beginAtZero:true,ticks:{callback:v=>Number(v).toLocaleString('id-ID')}}}},
+    plugins:[{id:'putih',beforeDraw:k=>{const x=k.ctx;x.save();x.fillStyle='#fff';x.fillRect(0,0,k.width,k.height);x.restore()}}]});
+  const url=c.toDataURL('image/png');chart.destroy();return url;
+}
 function csv(S){
   const q=v=>{let s=String(v??'');if(typeof v==='string'&&/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
   return [['Periode',S.periode],['Filter',S.filter],['Dibuat',S.dibuat],...S.tabel.flatMap(t=>[[],[t.judul],t.kolom,...t.baris.map(r=>t.kolom.map((_,i)=>r[i]))])].map(r=>r.map(q).join(';')).join('\r\n');
@@ -23,6 +35,9 @@ function csv(S){
 async function excel(S){
   await muatSkrip(CDN+'exceljs@4.4.0/dist/exceljs.min.js');
   const wb=new ExcelJS.Workbook(),fmt={rp:'"Rp" #,##0',pc:'0.0%',n:'#,##0',x1:'0.0'};
+  const wg=wb.addWorksheet('Grafik');
+  S.grafik.forEach((g,i)=>{wg.getCell('A'+(i*24+1)).value=g.judul;wg.getCell('A'+(i*24+1)).font={bold:true};
+    wg.addImage(wb.addImage({base64:gambarGrafik(g),extension:'png'}),{tl:{col:0,row:i*24+1},ext:{width:880,height:336}})});
   S.tabel.forEach(t=>{const ws=wb.addWorksheet(t.judul.slice(0,31),{views:[{state:'frozen',ySplit:4}]});
     ws.addRow([S.periode]);ws.addRow([S.filter+' | Dibuat '+S.dibuat]);ws.addRow([]);
     const h=ws.addRow(t.kolom);h.font={bold:true,color:{argb:'FFFFFFFF'}};h.eachCell(c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD40000'}});
@@ -35,6 +50,8 @@ async function pdf(S){
   const doc=new jspdf.jsPDF({orientation:'landscape'});
   doc.setFontSize(16);doc.text(S.judul,14,15);doc.setFontSize(10);doc.text([S.periode,S.filter+' | Dibuat: '+S.dibuat],14,22);
   let y=32;
+  S.grafik.forEach(g=>{if(y+100>200){doc.addPage();y=15}doc.setFontSize(12);doc.text(g.judul,14,y);doc.addImage(gambarGrafik(g),'PNG',14,y+3,240,91.6);y+=104});
+  if(S.tabel.length){doc.addPage();y=15}
   S.tabel.forEach(t=>{if(y>180){doc.addPage();y=15}doc.setFontSize(12);doc.text(t.judul,14,y);
     const opsi={startY:y+3,head:[t.kolom],body:t.baris.map(r=>t.kolom.map((_,i)=>sel_(t,r,i).replace('−','-'))),headStyles:{fillColor:[212,0,0]},styles:{fontSize:8}};
     doc.autoTable?doc.autoTable(opsi):window.autoTable(doc,opsi);y=doc.lastAutoTable.finalY+10});
