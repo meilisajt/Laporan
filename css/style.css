@@ -41,3 +41,14 @@ dialog{width:min(560px,94vw);border:0;border-radius:14px;box-shadow:0 20px 60px 
 .fr{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.fr label{margin:0;flex:1;min-width:160px;max-width:280px;font-size:13px;color:var(--mut)}.fr label>*{margin-top:4px;font-size:15px}
 .info{background:var(--bg);border-left:4px solid var(--red);border-radius:8px;padding:12px 16px;margin-bottom:14px}.info ul{margin:8px 0 0;padding-left:18px}.info li{margin:4px 0}
 .hint{display:block;font-weight:400;font-size:12px;color:var(--mut)}.angka-link{border:0;background:none;padding:0;text-decoration:underline;color:inherit;font-weight:700}
+
+.lima{grid-template-columns:repeat(5,1fr)}.lima .angka{cursor:default}.lima .angka:hover{transform:none}
+td.capai{background:#d9ead3}td.belum{background:#f4cccc}.tag.abu{background:var(--line);color:var(--mut)}.catatan{font-size:13px;color:var(--mut)}
+#keluarPres{position:fixed;right:12px;bottom:12px;z-index:10}body.pres #h,body.pres .saring{display:none}body.pres main{margin:0!important}
+@media(max-width:1000px){.lima{grid-template-columns:repeat(2,1fr)}}
+@media print{#h,.saring,#keluarPres,#load{display:none!important}#h:not([hidden])~main{margin:0}main{padding:0;animation:none}.c{break-inside:avoid}.w{overflow:visible}table{font-size:11px}th,td{padding:4px}.lima{grid-template-columns:repeat(5,1fr)}body{background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:landscape;margin:10mm}}
+
+.lima .angka{cursor:pointer}.lima .angka:hover{transform:translateY(-2px)}td.bisa{cursor:pointer}td.bisa:hover{box-shadow:inset 0 0 0 2px var(--red)}td.bisa:focus-visible,.klik:focus-visible{outline:3px solid #3976c6}.garisbawah{text-decoration:underline}
+dialog{max-height:88vh;overflow:auto}dialog:has(table){width:min(900px,94vw)}dialog h3{font-size:15px;margin:18px 0 6px}
+.rinci{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}.rinci div{background:var(--bg);border-radius:8px;padding:8px 12px}.rinci small,.rinci b{display:block}
+dialog h2:focus{outline:none}
