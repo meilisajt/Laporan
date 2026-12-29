@@ -27,32 +27,40 @@ function model(){
 /* angka di atas batang, seperti contoh */
 const labelBatang={id:'label',afterDatasetsDraw(c){
   if(!c.$format)return;
-  const x=c.ctx,datar=c.options.indexAxis==='y';x.save();x.font='12px Inter,sans-serif';x.fillStyle='#1b1f29';
+  const x=c.ctx,datar=c.options.indexAxis==='y';x.save();x.font='12px Inter,sans-serif';x.fillStyle=warnaTema('--ink');
   c.getDatasetMeta(0).data.forEach((b,i)=>{const v=c.data.datasets[0].data[i];if(v===null||(c.width<520&&c.data.labels.length>5&&!datar))return;
     x.textAlign=datar?'left':'center';x.textBaseline=datar?'middle':'bottom';
     x.fillText(c.$format(v),datar?b.x+6:b.x,datar?b.y:b.y-4)});x.restore();
 }};
+/* status kosong/gagal: true bila grafik tidak bisa digambar */
+function tanpaGrafik(id,ada){
+  const c=$('#'+id);if(!c)return true;
+  const p=typeof Chart==='undefined'?'Grafik tidak bisa dimuat. Periksa koneksi lalu muat ulang halaman.':ada?'':'Belum ada data untuk periode ini.';
+  if(p)c.outerHTML=`<p class="kosong">${p}</p>`;else Chart.defaults.font.family='Inter,system-ui,sans-serif';
+  return !!p;
+}
+const warnaTema=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function batang(id,labels,data,format,datar,klik){
-  if(!$('#'+id))return;
+  if(tanpaGrafik(id,data.length))return;
   const g=new Chart($('#'+id),{type:'bar',plugins:[labelBatang],data:{labels,datasets:[{data,backgroundColor:'#bf2025',borderRadius:4,maxBarThickness:datar?22:140}]},
     options:{indexAxis:datar?'y':'x',animation:false,maintainAspectRatio:false,layout:{padding:datar?{right:60}:{top:22}},
       ...klikGrafik(klik,datar),
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>format(c.raw)}}},
-      scales:{[datar?'x':'y']:{beginAtZero:true,display:false},[datar?'y':'x']:{grid:{display:false}}}}});
+      color:warnaTema('--mut'),plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>format(c.raw)}}},
+      scales:{[datar?'x':'y']:{beginAtZero:true,display:false},[datar?'y':'x']:{grid:{display:false},ticks:{color:warnaTema('--mut')}}}}});
   g.$format=format;g.draw();grafik.push(g);
 }
 /* klik di mana saja pada kolom/baris grafik */
 const klikGrafik=(klik,datar)=>({interaction:{mode:'index',intersect:false,axis:datar?'y':'x'},
   onHover:(e,x)=>e.native.target.style.cursor=x.length?'pointer':'default',onClick:(e,x)=>{if(x.length&&klik)klik(x[0].index)}});
 function garis(T,klik){
-  if(!$('#g2'))return;
+  if(tanpaGrafik('g2',[...T.a,...T.b].some(x=>x.ada)))return;
   const n=Math.max(T.a.length,T.b.length),i=Array.from({length:n},(_,k)=>k);
   grafik.push(new Chart($('#g2'),{type:'line',data:{labels:i.map(k=>T.a[k]?tgPendek(T.a[k].t):'+'+(k+1-T.a.length)),datasets:[
       {label:'Periode ini',data:i.map(k=>T.a[k]?.ada?T.a[k].omzet:null),borderColor:'#bf2025',backgroundColor:'#bf202522',fill:true,spanGaps:true},
       {label:'Periode sebelumnya',data:i.map(k=>T.b[k]?.ada?T.b[k].omzet:null),borderColor:'#9aa0ab',borderDash:[5,4],spanGaps:true}]},
     options:{animation:false,maintainAspectRatio:false,...klikGrafik(klik),
-      plugins:{tooltip:{callbacks:{label:c=>(c.datasetIndex?T.b:T.a)[c.dataIndex]?`${tg((c.datasetIndex?T.b:T.a)[c.dataIndex].t)}: ${rp(c.raw)}`:''}}},
-      scales:{y:{beginAtZero:true,ticks:{callback:v=>jt(v)}},x:{grid:{display:false}}}}}));
+      plugins:{legend:{labels:{color:warnaTema('--mut')}},tooltip:{callbacks:{label:c=>(c.datasetIndex?T.b:T.a)[c.dataIndex]?`${tg((c.datasetIndex?T.b:T.a)[c.dataIndex].t)}: ${rp(c.raw)}`:''}}},
+      scales:{y:{beginAtZero:true,grid:{color:warnaTema('--line')},ticks:{color:warnaTema('--mut'),callback:v=>jt(v)}},x:{grid:{display:false},ticks:{color:warnaTema('--mut')}}}}}));
 }
 const tgPendek=t=>+t.slice(8)+' '+BL[t.slice(5,7)-1];
 /* ---------- rincian yang muncul saat data diklik ---------- */

@@ -15,7 +15,8 @@ async function call(a,data={}){
   if(!['data','publik','kinerja','login','log','logout','gantiPassword'].includes(a))data={...data,muat:{bulan,...rentang}};
   sibuk++;$('#load').hidden=false;document.activeElement?.blur();
   try{
-    const r=await(await fetch(api,{method:'POST',body:JSON.stringify({aksi:a,token,data})})).json();
+    const r=await fetch(api,{method:'POST',body:JSON.stringify({aksi:a,token,data})}).then(x=>x.json())
+      .catch(()=>{throw Error('Tidak bisa terhubung ke server. Periksa koneksi. Kalau sedang menyimpan, cek dulu apakah data sudah masuk sebelum mengulang.')});
     if(!r.ok){if(/Sesi habis/.test(r.pesan))keluar();throw Error(r.pesan)}
     if(data.muat){D=r.data.data;bulan=D.bulan;pesan('Tersimpan');return r.data.hasil}
     return r.data;
@@ -49,7 +50,7 @@ function form(judul,isian,a,tetap={},konfirmasi){
   $('#m form').onsubmit=async e=>{e.preventDefault();const v={...tetap,...Object.fromEntries(new FormData(e.target))};
     if(v.setuju)v.setuju=v.setuju==='ya';
     if(konfirmasi&&!await konfirmasi(v))return;
-    try{await call(a,v);if(a==='gantiPassword')keluar();else render()}catch(x){if($('#x'))$('#x').textContent=x.message}};
+    try{await call(a,v);if(a==='gantiPassword')keluar();else render()}catch(x){if($('#x'))$('#x').textContent=x.message;e.target.dispatchEvent(new CustomEvent('galat',{detail:x.message}))}};
 }
 document.addEventListener('input',e=>{if(e.target.dataset.rp!==undefined)e.target.value=ribuan(e.target.value)});
 document.addEventListener('paste',e=>{if(e.target.dataset.rp===undefined)return;e.preventDefault();
@@ -100,8 +101,44 @@ function lapor(k,t){
   fm.insertAdjacentHTML('afterbegin',`<div class="identitas penuh">${IK.toko}<div><small>TOKO YANG SEDANG DILAPORKAN</small><b>${esc(s.nama_toko)}</b><small>${esc(k)}</small></div><button type="button" id="gt">Ganti toko</button></div>`);
   fm.addEventListener('input',e=>{if(e.target.name!=='tanggal_data')diubah=true});
   $('#gt').onclick=()=>{if(!diubah||confirm(`Isian untuk ${s.nama_toko} belum disimpan dan akan dibuang. Ganti toko?`))pilihToko(fm.tanggal_data.value)};
+  susunForm(fm,s);
   // form belum diisi: ganti tanggal memuat ulang data tanggal itu
   fm.tanggal_data.onchange=e=>{if(!diubah&&e.target.value)bukaSusulan(k,e.target.value)};
+}
+/* Langkah 3: kelompokkan isian, galat per kolom, panel konteks */
+function susunForm(fm,s){
+  const kotak=$('#m .isian');kotak.classList.add('lapor');
+  const x=$('#x');
+  [['Identitas laporan',['tanggal_data']],['Performa penjualan',['omset_kotor','pesanan_batal','jumlah_order','pengunjung','biaya_iklan']],
+   ['Aktivitas promosi',['link_flash_sale','link_flash_sale_2','link_flash_sale_3']],['Kondisi toko',['kendala','butuh_bantuan','produk_habis']]].forEach(([judul,nama])=>{
+    const f=document.createElement('fieldset');f.className='penuh';f.innerHTML=`<legend>${judul}</legend>`;
+    nama.forEach(n=>f.append(fm.elements[n].closest('label')));
+    fm.insertBefore(f,x);
+  });
+  fm.querySelectorAll('input[type=url]').forEach(i=>i.placeholder='https://…');
+  x.setAttribute('role','alert');
+  const tandai=(i,p)=>{hapus(i);i.setAttribute('aria-invalid','true');i.insertAdjacentHTML('afterend',`<small class="galat">${esc(p)}</small>`)};
+  const hapus=i=>{i.removeAttribute('aria-invalid');i.parentNode.querySelector('.galat')?.remove()};
+  fm.addEventListener('invalid',e=>{e.preventDefault();tandai(e.target,e.target.validity.valueMissing?'Wajib diisi':'Format tidak sesuai');
+    if(e.target===fm.querySelector(':invalid:not(fieldset)'))e.target.focus()},true);
+  fm.addEventListener('input',e=>hapus(e.target));
+  // pesan server diawali nama kolomnya
+  fm.addEventListener('galat',e=>{const n=Object.entries({'Omset kotor':'omset_kotor','Pesanan batal':'pesanan_batal','Jumlah order':'jumlah_order','Pengunjung':'pengunjung','Biaya iklan':'biaya_iklan',
+    'Link flash sale 1':'link_flash_sale','Link flash sale 2':'link_flash_sale_2','Link flash sale 3':'link_flash_sale_3'}).find(([a])=>e.detail.startsWith(a));
+    if(n){const i=fm.elements[n[1]];tandai(i,e.detail);i.focus()}});
+  kotak.insertAdjacentHTML('beforeend',panelLapor(s));
+}
+function panelLapor(s){
+  const buka=matchMedia('(min-width:768px)').matches?'open':'';
+  const bagian=(j,isi)=>`<details ${buka}><summary>${j}</summary>${isi}</details>`;
+  const st=D.toko.map(t=>sudahLapor(t.toko_kode,t.hari_ini));
+  const sales=D.ringkas?.find(r=>r.toko_kode===s.toko_kode)?.sales||[];
+  const riwayat=[...new Map([...D.laporan,...(D.laporan_bulan||[])].filter(l=>l.toko_kode===s.toko_kode).map(l=>[l.tanggal_data,l])).values()]
+    .sort((a,b)=>b.tanggal_data.localeCompare(a.tanggal_data)).slice(0,5);
+  return `<aside aria-label="Informasi pendukung">${st.includes(null)?'':bagian('Progres laporan hari ini',`<p><b>${st.filter(Boolean).length} dari ${st.length}</b> toko sudah dilaporkan</p>`)}
+  ${sales.length?bagian('Sales toko ini',`<p>${sales.map(esc).join(', ')}</p>`):''}
+  ${bagian('Riwayat laporan terakhir',riwayat.length?`<ul>${riwayat.map(l=>`<li><span>${tg(l.tanggal_data)}</span><b>Rp ${ribuan(Number(l.omset_kotor)-Number(l.pesanan_batal))}</b></li>`).join('')}</ul><small>Omset bersih, dari periode yang sedang dimuat.</small>`:'<p>Belum ada laporan pada periode yang dimuat.</p>')}
+  ${bagian('Panduan pengisian','<ul class="tips"><li>Pesanan batal tidak boleh melebihi omset kotor.</li><li>Jumlah order tidak boleh melebihi pengunjung.</li><li>Link flash sale harus berbeda dan belum pernah dipakai di toko atau tanggal lain.</li><li>Video disetor lewat menu Setor Video.</li></ul>')}</aside>`;
 }
 function susulan(b){
   const ok=D.pengajuan.some(p=>p.status==='DISETUJUI'&&p.toko_kode===b.toko_kode&&p.tanggal_data===b.tanggal&&p.pemohon===D.user.username);
