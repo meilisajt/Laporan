@@ -15,7 +15,7 @@ function snapshot(f){
 const tampilNilai=(v,tipe)=>v===null||v===undefined?'Data belum tersedia':tipe==='rp'?rp(Math.round(v)):tipe==='pc'?pc(v):tipe==='x1'?v.toFixed(1)+'x':tipe==='n'?rb(v):String(v);
 const sel_=(tb,r,i)=>tampilNilai(r[i],tb.tipe[i]==='x'?r[2]:tb.tipe[i]);
 const isiTabel=(tb,dari=0,n=999)=>tbl(tb.kolom,tb.baris.slice(dari,dari+n).map(r=>tb.kolom.map((_,i)=>esc(sel_(tb,r,i)))));
-const filterKini=()=>({toko:D.toko.some(t=>t.toko_kode===saring.toko)?[saring.toko]:D.toko.map(t=>t.toko_kode),sales:saring.sales});
+const filterKini=()=>({toko:tokoPilih(),sales:saring.sales});
 function unduh(blob,nama){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const muatSkrip=src=>new Promise((ok,gagal)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();gagal(Error('Gagal memuat library. Periksa koneksi.'))};document.head.append(s)});
 const CDN='https://cdn.jsdelivr.net/npm/';
