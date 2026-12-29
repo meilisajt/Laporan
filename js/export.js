@@ -23,7 +23,7 @@ const CDN='https://cdn.jsdelivr.net/npm/';
 /* grafik digambar ulang di kanvas tersembunyi lalu dijadikan gambar PNG */
 function gambarGrafik(g){
   const c=document.createElement('canvas');c.width=1100;c.height=420;
-  const chart=new Chart(c,{type:g.jenis,data:{labels:g.label,datasets:g.seri.map(([label,data],i)=>({label,data,spanGaps:true,backgroundColor:i?'#9aa0ab':'#d40000',borderColor:i?'#9aa0ab':'#d40000',borderDash:i?[6,4]:[]}))},
+  const chart=new Chart(c,{type:g.jenis,data:{labels:g.label,datasets:g.seri.map(([label,data],i)=>({label,data,spanGaps:true,backgroundColor:i?'#9aa0ab':'#bf2025',borderColor:i?'#9aa0ab':'#bf2025',borderDash:i?[6,4]:[]}))},
     options:{responsive:false,animation:false,devicePixelRatio:1.5,indexAxis:g.datar?'y':'x',scales:{[g.datar?'x':'y']:{beginAtZero:true,ticks:{callback:v=>Number(v).toLocaleString('id-ID')}}}},
     plugins:[{id:'putih',beforeDraw:k=>{const x=k.ctx;x.save();x.fillStyle='#fff';x.fillRect(0,0,k.width,k.height);x.restore()}}]});
   const url=c.toDataURL('image/png');chart.destroy();return url;

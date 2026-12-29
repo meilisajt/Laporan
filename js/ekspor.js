@@ -89,7 +89,7 @@ async function presentasi(cetak){
   document.body.append(el);document.body.classList.add('presentasi');
   const hal=[...el.querySelectorAll('section')];let n=0,g;
   const buka=i=>{n=Math.max(0,Math.min(hal.length-1,i));hal.forEach((s,k)=>s.classList.toggle('aktif',k===n));el.querySelector('nav span').textContent=`${n+1} / ${hal.length}`};
-  if(el.querySelector('#ptren'))g=new Chart(el.querySelector('#ptren'),{type:'line',data:{labels:S.tren.label,datasets:[{label:'Periode ini',data:S.tren.kini,borderColor:'#d40000',tension:.3},...(S.tren.lalu?[{label:'Sebelumnya',data:S.tren.lalu,borderColor:'#9aa0ab',borderDash:[5,4],tension:.3}]:[])]},
+  if(el.querySelector('#ptren'))g=new Chart(el.querySelector('#ptren'),{type:'line',data:{labels:S.tren.label,datasets:[{label:'Periode ini',data:S.tren.kini,borderColor:'#bf2025',tension:.3},...(S.tren.lalu?[{label:'Sebelumnya',data:S.tren.lalu,borderColor:'#9aa0ab',borderDash:[5,4],tension:.3}]:[])]},
     options:{animation:false,responsive:false,devicePixelRatio:2,scales:{y:{title:{display:true,text:'Rupiah'},ticks:{callback:v=>rb(v)}}}}});
   if(g)g.resize(960,400);
   const tombol=e=>{if(e.key==='Escape')tutupPres();if(e.key==='ArrowRight')buka(n+1);if(e.key==='ArrowLeft')buka(n-1)};

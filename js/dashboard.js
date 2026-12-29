@@ -34,7 +34,7 @@ const labelBatang={id:'label',afterDatasetsDraw(c){
 }};
 function batang(id,labels,data,format,datar,klik){
   if(!$('#'+id))return;
-  const g=new Chart($('#'+id),{type:'bar',plugins:[labelBatang],data:{labels,datasets:[{data,backgroundColor:'#d40000',borderRadius:4,maxBarThickness:datar?22:140}]},
+  const g=new Chart($('#'+id),{type:'bar',plugins:[labelBatang],data:{labels,datasets:[{data,backgroundColor:'#bf2025',borderRadius:4,maxBarThickness:datar?22:140}]},
     options:{indexAxis:datar?'y':'x',animation:false,maintainAspectRatio:false,layout:{padding:datar?{right:60}:{top:22}},
       ...klikGrafik(klik,datar),
       plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>format(c.raw)}}},
@@ -48,7 +48,7 @@ function garis(T,klik){
   if(!$('#g2'))return;
   const n=Math.max(T.a.length,T.b.length),i=Array.from({length:n},(_,k)=>k);
   grafik.push(new Chart($('#g2'),{type:'line',data:{labels:i.map(k=>T.a[k]?tgPendek(T.a[k].t):'+'+(k+1-T.a.length)),datasets:[
-      {label:'Periode ini',data:i.map(k=>T.a[k]?.ada?T.a[k].omzet:null),borderColor:'#d40000',backgroundColor:'#d4000022',fill:true,spanGaps:true},
+      {label:'Periode ini',data:i.map(k=>T.a[k]?.ada?T.a[k].omzet:null),borderColor:'#bf2025',backgroundColor:'#bf202522',fill:true,spanGaps:true},
       {label:'Periode sebelumnya',data:i.map(k=>T.b[k]?.ada?T.b[k].omzet:null),borderColor:'#9aa0ab',borderDash:[5,4],spanGaps:true}]},
     options:{animation:false,maintainAspectRatio:false,...klikGrafik(klik),
       plugins:{tooltip:{callbacks:{label:c=>(c.datasetIndex?T.b:T.a)[c.dataIndex]?`${tg((c.datasetIndex?T.b:T.a)[c.dataIndex].t)}: ${rp(c.raw)}`:''}}},

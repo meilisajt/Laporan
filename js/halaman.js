@@ -42,7 +42,7 @@ function rekonsiliasi(){
   setTimeout(()=>{
     const box=[...document.querySelectorAll('input[data-f]')],angkaDari=i=>{const v=i.value.replace(/[^\d-]/g,'');return v===''?null:+v};
     const hitung=()=>{let n=0,salah=0,all=0,jete=0,nonJ=0,dasar=0,isiA=0,isiJ=0;
-      box.forEach(i=>{const u=i.value.replace(/[^\d-]/g,'')!==i.dataset.awal;n+=u;i.style.borderColor=u?'#d40000':'';i.style.background=u?'#fff7f7':''});
+      box.forEach(i=>{const u=i.value.replace(/[^\d-]/g,'')!==i.dataset.awal;n+=u;i.style.borderColor=u?'#bf2025':'';i.style.background=u?'#fff7f7':''});
       D.rekap.forEach(r=>{const k=r.toko_kode,el=x=>$(`[data-${x}="${k}"]`);
         const a=angkaDari($(`input[data-k="${k}"][data-f="angka_admin"]`)),j=angkaDari($(`input[data-k="${k}"][data-f="angka_jete"]`)),lebih=a!==null&&j!==null&&j>a;
         if(a!==null){all+=a;isiA++} if(j!==null){jete+=j;isiJ++} if(a!==null&&j!==null){nonJ+=a-j;dasar+=a} salah+=lebih;
