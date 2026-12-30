@@ -1,5 +1,5 @@
 /* Cek link video & flash sale per hari, dan KPI per toko. Minimal: 1 video dan 3 link flash sale berbeda per hari kerja */
-const MIN_FS=3;let cek={bln:'',mode:'minggu',m:null,toko:'',d:null},kpiMode='toko';
+const MIN_FS=3;let cek={bln:'',mode:'minggu',m:null,toko:'',d:null,jns:'fs'},kpiMode='toko';
 const hariKe=t=>new Date(t+'T00:00:00Z').getUTCDay();
 const tglBulan=b=>{const n=new Date(Date.UTC(+b.slice(0,4),+b.slice(5),0)).getUTCDate();return [...Array(n)].map((_,i)=>b+'-'+String(i+1).padStart(2,'0'))};
 const liburkah=(t,k)=>hariKe(t)===0||cek.d.libur.some(l=>l.tanggal===t&&(l.toko_kode==='SEMUA'||l.toko_kode===k));
@@ -25,28 +25,36 @@ async function muatCek(gambar){
   }catch(e){const x=$('#cek');if(x)x.innerHTML=`<il-state nama="error-state"></il-state><p class="kosong">${esc(e.message)}</p>`}
 }
 function minggu(){
-  const out=[];tglBulan(cek.bln).forEach(t=>{if(!out.length||hariKe(t)===1)out.push([]);if(hariKe(t))out.at(-1).push(t)});return out.filter(x=>x.length);
+  const out=[];tglBulan(cek.bln).forEach(t=>{if(!out.length||hariKe(t)===1)out.push([]);out.at(-1).push(t)});return out;
 }
 function gambarCek(){
   const el=$('#cek');if(!el||!cek.d)return;const toko=cek.d.toko;
   if(!toko.length){el.innerHTML='<il-state nama="empty-reports"></il-state><p class="kosong">Belum ada toko.</p>';return}
   const tombol=(a,v,l,on)=>`<button type="button" data-${a}="${v}" class="${on?'p':''}">${l}</button>`;
-  let isi='';
+  let isi='',ket='';
   if(cek.mode==='minggu'){
     const W=minggu();if(cek.m===null){const i=W.findIndex(w=>w.at(-1)>=toko[0].hari_ini);cek.m=i<0?W.length-1:i}
-    const w=W[cek.m]||W[0];
-    isi=`<div class="bar">${W.map((x,i)=>tombol('m',i,`${+x[0].slice(8)}–${+x.at(-1).slice(8)}`,i===cek.m)).join('')}</div>
-    <div class="w"><table class="cek"><tr><th>Toko</th>${w.map(t=>`<th>${['Min','Sen','Sel','Rab','Kam','Jum','Sab'][hariKe(t)]} ${+t.slice(8)}</th>`).join('')}</tr>
-    ${toko.map(x=>`<tr><th>${esc(x.nama_toko)}</th>${w.map(t=>{const c=selCek(x.toko_kode,t);return `<td class="s-${c.s}" data-sel="${esc(x.toko_kode)}|${t}" tabindex="0">${chip(c)}</td>`}).join('')}</tr>`).join('')}</table></div>`;
+    const w=W[cek.m]||W[0],fs=cek.jns==='fs',min=fs?MIN_FS:1;
+    const kotak=(k,t)=>{const c=selCek(k,t),n=(fs?c.f:c.v).length,libur=liburkah(t,k),hari=toko.find(x=>x.toko_kode===k).hari_ini;
+      const cls=t>hari?'':n>=min?'':libur?'':t===hari?'x-proses':'x-kurang';
+      return `<td class="${cls}" data-sel="${esc(k)}|${t}" tabindex="0">${t>hari||(libur&&!n)?'':n}</td>`};
+    isi=`<div class="bar">${tombol('jns','fs','Flash sale',fs)}${tombol('jns','video','Video',!fs)}</div>
+    <div class="bar">${W.map((x,i)=>tombol('m',i,x.length>1?`${+x[0].slice(8)}–${+x.at(-1).slice(8)}`:+x[0].slice(8),i===cek.m)).join('')}</div>
+    <div class="w"><table class="cek grid"><tr><th>Toko</th>${w.map(t=>`<th class="${hariKe(t)?'':'x-minggu'}">${['Min','Sen','Sel','Rab','Kam','Jum','Sab'][hariKe(t)]}<br>${t.slice(8)}/${t.slice(5,7)}</th>`).join('')}</tr>
+    ${toko.map(x=>`<tr><th>${esc(x.nama_toko)}</th>${w.map(t=>kotak(x.toko_kode,t)).join('')}</tr>`).join('')}</table></div>`;
+    ket=`Angka = jumlah link ${fs?'flash sale berbeda':'video'} (minimal ${min} per hari). Merah muda = belum terpenuhi · Biru = hari ini, masih berjalan · Kosong = libur atau belum waktunya.`;
   }else{
     const h=tglBulan(cek.bln),kosong=(hariKe(h[0])+6)%7;
     isi=`<label>Toko<select id="ct"><option value="">Semua toko</option>${toko.map(x=>`<option value="${esc(x.toko_kode)}" ${x.toko_kode===cek.toko?'selected':''}>${esc(x.nama_toko)}</option>`).join('')}</select></label>
-    <div class="kal">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x=>`<b>${x}</b>`).join('')}${'<i></i>'.repeat(kosong)}${h.map(t=>{
-      if(cek.toko){const c=selCek(cek.toko,t);return `<div class="s-${c.s}" data-sel="${esc(cek.toko)}|${t}" tabindex="0"><em>${+t.slice(8)}</em>${chip(c)}</div>`}
-      const a=toko.map(x=>selCek(x.toko_kode,t)),kurang=a.filter(c=>c.wajib&&c.s!=='ok').length,s=kurang?'kosong':a.some(c=>c.wajib)?'ok':'libur';
-      return `<div class="s-${hariKe(t)?s:'libur'}" data-hari="${t}" tabindex="0"><em>${+t.slice(8)}</em>${kurang?`<span class="cp n">${kurang} toko</span>`:s==='ok'?'<span class="cp y">✓</span>':''}</div>`}).join('')}</div>`;
+    <div class="kal cekkal">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x=>`<b>${x}</b>`).join('')}${'<i></i>'.repeat(kosong)}${h.map(t=>{
+      const pilih=cek.toko?toko.filter(x=>x.toko_kode===cek.toko):toko,libur=pilih.every(x=>liburkah(t,x.toko_kode)),nanti=pilih.every(x=>t>x.hari_ini);
+      const kurang=pilih.filter(x=>{const c=selCek(x.toko_kode,t);return !liburkah(t,x.toko_kode)&&t<=x.hari_ini&&c.s!=='ok'}).length;
+      const proses=pilih.some(x=>t===x.hari_ini);
+      const tanda=libur?'<small>Libur</small>':cek.toko?chip(selCek(cek.toko,t)):kurang?`<span class="bdg ${proses?'proses':''}" aria-label="${kurang} toko belum lengkap">${kurang}</span>`:'';
+      return `<div class="${libur?'h-libur':nanti?'h-nanti':''}" ${cek.toko?`data-sel="${esc(cek.toko)}|${t}"`:`data-hari="${t}"`} tabindex="0"><em>${+t.slice(8)}</em>${tanda}</div>`}).join('')}</div>`;
+    ket=`Putih = semua terpenuhi · Merah = libur · Angka bulat = jumlah toko yang belum lengkap (biru = hari ini, masih berjalan). Lengkap = 1 video dan ${MIN_FS} link flash sale. Ketuk tanggal untuk rinciannya.`;
   }
-  el.innerHTML=`<div class="bar">${tombol('mode','minggu','Per minggu',cek.mode==='minggu')}${tombol('mode','bulan','Per bulan',cek.mode==='bulan')}</div>${isi}<p><small>Hijau = lengkap · Kuning = kurang · Merah = kosong · Biru = hari ini, masih berjalan. Ketuk kotak untuk membuka link.</small></p>`;
+  el.innerHTML=`<div class="bar">${tombol('mode','minggu','Per minggu',cek.mode==='minggu')}${tombol('mode','bulan','Per bulan',cek.mode==='bulan')}</div>${isi}<p><small>${ket}</small></p>`;
 }
 function rinciCek(k,t){
   const c=selCek(k,t),salah=cek.d.salah.filter(x=>x.toko_kode===k&&x.tanggal===t),nama=cek.d.toko.find(x=>x.toko_kode===k).nama_toko;
@@ -54,7 +62,7 @@ function rinciCek(k,t){
   dialog(`${esc(nama)} · ${tg(t)}`,daftar('Video',c.v)+daftar('Flash sale',c.f)+(salah.length?`<h3>Link ditolak</h3><ul>${salah.map(x=>`<li>${esc(namaUser(x.oleh))}: ${esc(x.jenis)} sudah dipakai ${tg(x.tanggal_lama)}</li>`).join('')}</ul>`:''));
 }
 function rinciHari(t){
-  const a=cek.d.toko.map(x=>({x,c:selCek(x.toko_kode,t)})).filter(o=>o.c.wajib&&o.c.s!=='ok');
+  const a=cek.d.toko.map(x=>({x,c:selCek(x.toko_kode,t)})).filter(o=>!liburkah(t,o.x.toko_kode)&&t<=o.x.hari_ini&&o.c.s!=='ok');
   dialog(tg(t),a.length?tbl(['Toko','Status'],a.map(o=>[esc(o.x.nama_toko),chip(o.c)])):'<p>Tidak ada yang kurang.</p>');
 }
 function kpiToko(){
@@ -73,10 +81,10 @@ function kpiToko(){
 const kepalaBulan=()=>`<div class="bar">Bulan <input type="month" id="cb" value="${D.bulan}"></div>`;
 function halamanCek(){setTimeout(()=>muatCek(gambarCek));return `<h1>Cek link harian</h1>${kepalaBulan()}<div id="cek"><p>Memuat…</p></div>`}
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-sel],[data-hari],[data-mode],[data-m],[data-km]');if(!b)return;const s=b.dataset;
+  const b=e.target.closest('[data-sel],[data-hari],[data-mode],[data-m],[data-km],[data-jns]');if(!b)return;const s=b.dataset;
   if(s.km){kpiMode=s.km;render()}else if(!cek.d)return;
   else if(s.sel)rinciCek(...s.sel.split('|'));else if(s.hari)rinciHari(s.hari);
-  else{if(s.mode)cek.mode=s.mode;else cek.m=+s.m;gambarCek()}
+  else{if(s.mode)cek.mode=s.mode;else if(s.jns)cek.jns=s.jns;else cek.m=+s.m;gambarCek()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('td[data-sel],.kal>div'))e.target.click()});
 document.addEventListener('change',e=>{
@@ -84,6 +92,9 @@ document.addEventListener('change',e=>{
   if(e.target.id==='cb'&&e.target.value)gantiBulan(e.target.value);
 });
 halaman['Cek Link']=['list-check',halamanCek];
+/* admin: tabel cek harian tampil di menu Link, di atas peringatan dan daftar link */
+const linkAsli=halaman.Link[1];
+halaman.Link[1]=()=>halamanCek()+linkAsli().replace(/<h1>Video dan flash sale<\/h1><div class="bar">.*?<\/div>/,'<h2 class="seksi">Peringatan link</h2>');
 if(halaman.KPI){const perSales=halaman.KPI[1];halaman.KPI[1]=()=>{
   const pilih=`<div class="bar"><button type="button" data-km="toko" class="${kpiMode==='toko'?'p':''}">Per toko</button><button type="button" data-km="sales" class="${kpiMode==='sales'?'p':''}">Per sales</button></div>`;
   if(kpiMode==='sales')return pilih+perSales();
