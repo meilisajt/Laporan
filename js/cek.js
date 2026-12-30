@@ -3,7 +3,7 @@ const MIN_FS=3;let cek={bln:'',mode:'minggu',m:null,toko:'',d:null},kpiMode='tok
 const hariKe=t=>new Date(t+'T00:00:00Z').getUTCDay();
 const tglBulan=b=>{const n=new Date(Date.UTC(+b.slice(0,4),+b.slice(5),0)).getUTCDate();return [...Array(n)].map((_,i)=>b+'-'+String(i+1).padStart(2,'0'))};
 const liburkah=(t,k)=>hariKe(t)===0||cek.d.libur.some(l=>l.tanggal===t&&(l.toko_kode==='SEMUA'||l.toko_kode===k));
-function sel(k,t){
+function selCek(k,t){
   const toko=cek.d.toko.find(x=>x.toko_kode===k),v=cek.d.video.filter(x=>x.toko_kode===k&&x.tanggal_data===t).map(x=>x.link),l=cek.d.laporan.find(x=>x.toko_kode===k&&x.tanggal_data===t)||{};
   const f=[...new Set([l.link_flash_sale,l.link_flash_sale_2,l.link_flash_sale_3].filter(Boolean))],ok=v.length>0&&f.length>=MIN_FS;
   const s=ok?'ok':liburkah(t,k)?'libur':t>toko.hari_ini?'nanti':t===toko.hari_ini?'proses':v.length||f.length?'kurang':'kosong';
@@ -11,7 +11,7 @@ function sel(k,t){
 }
 const chip=c=>c.s==='libur'?'<small>Libur</small>':c.s==='nanti'?'':`<span class="cp ${c.v.length?'y':'n'}">Video ${c.v.length||'✗'}</span><span class="cp ${c.f.length>=MIN_FS?'y':'n'}">FS ${c.f.length}/${MIN_FS}</span>`;
 function ringkasToko(t){
-  const k=t.toko_kode,hari=tglBulan(cek.bln).map(d=>({d,...sel(k,d)})).filter(x=>x.wajib);
+  const k=t.toko_kode,hari=tglBulan(cek.bln).map(d=>({d,...selCek(k,d)})).filter(x=>x.wajib);
   return {k,nama:t.nama_toko,n:hari.length,total:tglBulan(cek.bln).filter(d=>!liburkah(d,k)).length,v:hari.filter(x=>x.v.length).length,f:hari.filter(x=>x.f.length>=MIN_FS).length,
     kurang:hari.filter(x=>x.s!=='ok').map(x=>x.d),salah:cek.d.salah.filter(x=>x.toko_kode===k),sales:cek.d.ringkas.find(r=>r.toko_kode===k)?.sales||[]};
 }
@@ -37,24 +37,24 @@ function gambarCek(){
     const w=W[cek.m]||W[0];
     isi=`<div class="bar">${W.map((x,i)=>tombol('m',i,`${+x[0].slice(8)}–${+x.at(-1).slice(8)}`,i===cek.m)).join('')}</div>
     <div class="w"><table class="cek"><tr><th>Toko</th>${w.map(t=>`<th>${['Min','Sen','Sel','Rab','Kam','Jum','Sab'][hariKe(t)]} ${+t.slice(8)}</th>`).join('')}</tr>
-    ${toko.map(x=>`<tr><th>${esc(x.nama_toko)}</th>${w.map(t=>{const c=sel(x.toko_kode,t);return `<td class="s-${c.s}" data-sel="${esc(x.toko_kode)}|${t}" tabindex="0">${chip(c)}</td>`}).join('')}</tr>`).join('')}</table></div>`;
+    ${toko.map(x=>`<tr><th>${esc(x.nama_toko)}</th>${w.map(t=>{const c=selCek(x.toko_kode,t);return `<td class="s-${c.s}" data-sel="${esc(x.toko_kode)}|${t}" tabindex="0">${chip(c)}</td>`}).join('')}</tr>`).join('')}</table></div>`;
   }else{
     const h=tglBulan(cek.bln),kosong=(hariKe(h[0])+6)%7;
     isi=`<label>Toko<select id="ct"><option value="">Semua toko</option>${toko.map(x=>`<option value="${esc(x.toko_kode)}" ${x.toko_kode===cek.toko?'selected':''}>${esc(x.nama_toko)}</option>`).join('')}</select></label>
     <div class="kal">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x=>`<b>${x}</b>`).join('')}${'<i></i>'.repeat(kosong)}${h.map(t=>{
-      if(cek.toko){const c=sel(cek.toko,t);return `<div class="s-${c.s}" data-sel="${esc(cek.toko)}|${t}" tabindex="0"><em>${+t.slice(8)}</em>${chip(c)}</div>`}
-      const a=toko.map(x=>sel(x.toko_kode,t)),kurang=a.filter(c=>c.wajib&&c.s!=='ok').length,s=kurang?'kosong':a.some(c=>c.wajib)?'ok':'libur';
+      if(cek.toko){const c=selCek(cek.toko,t);return `<div class="s-${c.s}" data-sel="${esc(cek.toko)}|${t}" tabindex="0"><em>${+t.slice(8)}</em>${chip(c)}</div>`}
+      const a=toko.map(x=>selCek(x.toko_kode,t)),kurang=a.filter(c=>c.wajib&&c.s!=='ok').length,s=kurang?'kosong':a.some(c=>c.wajib)?'ok':'libur';
       return `<div class="s-${hariKe(t)?s:'libur'}" data-hari="${t}" tabindex="0"><em>${+t.slice(8)}</em>${kurang?`<span class="cp n">${kurang} toko</span>`:s==='ok'?'<span class="cp y">✓</span>':''}</div>`}).join('')}</div>`;
   }
   el.innerHTML=`<div class="bar">${tombol('mode','minggu','Per minggu',cek.mode==='minggu')}${tombol('mode','bulan','Per bulan',cek.mode==='bulan')}</div>${isi}<p><small>Hijau = lengkap · Kuning = kurang · Merah = kosong · Biru = hari ini, masih berjalan. Ketuk kotak untuk membuka link.</small></p>`;
 }
-function rinci(k,t){
-  const c=sel(k,t),salah=cek.d.salah.filter(x=>x.toko_kode===k&&x.tanggal===t),nama=cek.d.toko.find(x=>x.toko_kode===k).nama_toko;
+function rinciCek(k,t){
+  const c=selCek(k,t),salah=cek.d.salah.filter(x=>x.toko_kode===k&&x.tanggal===t),nama=cek.d.toko.find(x=>x.toko_kode===k).nama_toko;
   const daftar=(j,a)=>`<h3>${j}</h3>${a.length?`<ul>${a.map((u,i)=>/^https?:\/\//i.test(u)?`<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Buka ${j.toLowerCase()} ${i+1}</a></li>`:'').join('')}</ul>`:'<p>Belum ada.</p>'}`;
   dialog(`${esc(nama)} · ${tg(t)}`,daftar('Video',c.v)+daftar('Flash sale',c.f)+(salah.length?`<h3>Link ditolak</h3><ul>${salah.map(x=>`<li>${esc(namaUser(x.oleh))}: ${esc(x.jenis)} sudah dipakai ${tg(x.tanggal_lama)}</li>`).join('')}</ul>`:''));
 }
 function rinciHari(t){
-  const a=cek.d.toko.map(x=>({x,c:sel(x.toko_kode,t)})).filter(o=>o.c.wajib&&o.c.s!=='ok');
+  const a=cek.d.toko.map(x=>({x,c:selCek(x.toko_kode,t)})).filter(o=>o.c.wajib&&o.c.s!=='ok');
   dialog(tg(t),a.length?tbl(['Toko','Status'],a.map(o=>[esc(o.x.nama_toko),chip(o.c)])):'<p>Tidak ada yang kurang.</p>');
 }
 function kpiToko(){
@@ -75,7 +75,7 @@ function halamanCek(){setTimeout(()=>muatCek(gambarCek));return `<h1>Cek link ha
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-sel],[data-hari],[data-mode],[data-m],[data-km]');if(!b)return;const s=b.dataset;
   if(s.km){kpiMode=s.km;render()}else if(!cek.d)return;
-  else if(s.sel)rinci(...s.sel.split('|'));else if(s.hari)rinciHari(s.hari);
+  else if(s.sel)rinciCek(...s.sel.split('|'));else if(s.hari)rinciHari(s.hari);
   else{if(s.mode)cek.mode=s.mode;else cek.m=+s.m;gambarCek()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('td[data-sel],.kal>div'))e.target.click()});
