@@ -153,3 +153,63 @@ input:hover:not(:disabled),select:hover,textarea:hover,.toko:hover{border-color:
 .surya.light{background:#ffc83d;color:#fff;box-shadow:0 0 30px 14px #ffc83d88}
 .surya.dark{background:#c9d4ff;color:#27304f;box-shadow:0 0 30px 14px #8ea2ff66}
 @keyframes terbit{0%{transform:scale(.2);opacity:0}25%{opacity:1}100%{transform:translateX(-45vw) scale(2.2) rotate(120deg);opacity:0}}
+
+/* Ilustrasi status */
+.kosong{text-align:center}div.kosong{display:block;overflow:auto}div.kosong il-state{width:180px}
+.lapor aside il-state{width:160px}#d h2.kosong{height:auto}#d form>.p{display:block;margin:0 auto}
+
+/* Font lokal */
+@font-face{font-family:Barlow;src:url(../assets/fonts/Barlow-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Barlow;src:url(../assets/fonts/Barlow-SemiBold.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Barlow;src:url(../assets/fonts/Barlow-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Inter;src:url(../assets/fonts/Inter_18pt-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(../assets/fonts/Inter_18pt-Medium.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Inter;src:url(../assets/fonts/Inter_18pt-SemiBold.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Inter;src:url(../assets/fonts/Inter_18pt-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
+/* Ikon dari assets/icons */
+#h i.fa-solid.fa-chart-line::before{content:''!important;display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:url(../assets/icons/navigation/dashboard.svg) center/contain no-repeat;mask:url(../assets/icons/navigation/dashboard.svg) center/contain no-repeat}
+#h i.fa-solid.fa-sun::before{content:''!important;display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:url(../assets/icons/navigation/clipboard.svg) center/contain no-repeat;mask:url(../assets/icons/navigation/clipboard.svg) center/contain no-repeat}
+#h i.fa-solid.fa-video::before{content:''!important;display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:url(../assets/icons/navigation/video.svg) center/contain no-repeat;mask:url(../assets/icons/navigation/video.svg) center/contain no-repeat}
+#h i.fa-solid.fa-report::before{content:''!important;display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:url(../assets/icons/navigation/report.svg) center/contain no-repeat;mask:url(../assets/icons/navigation/report.svg) center/contain no-repeat}
+#h i.fa-solid.fa-inbox::before{content:''!important;display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:url(../assets/icons/status/clock.svg) center/contain no-repeat;mask:url(../assets/icons/status/clock.svg) center/contain no-repeat}
+#h i.fa-solid.fa-link::before{content:''!important;display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:url(../assets/icons/actions/external-link.svg) center/contain no-repeat;mask:url(../assets/icons/actions/external-link.svg) center/contain no-repeat}
+#h i.fa-solid.fa-gauge-high::before{content:''!important;display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:url(../assets/icons/charts/activity.svg) center/contain no-repeat;mask:url(../assets/icons/charts/activity.svg) center/contain no-repeat}
+#h i.fa-solid.fa-scale-balanced::before{content:''!important;display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:url(../assets/icons/charts/bar-chart.svg) center/contain no-repeat;mask:url(../assets/icons/charts/bar-chart.svg) center/contain no-repeat}
+i.fa-solid.fa-gear::before{content:''!important;display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:url(../assets/icons/navigation/settings.svg) center/contain no-repeat;mask:url(../assets/icons/navigation/settings.svg) center/contain no-repeat}
+i.fa-solid.fa-clock-rotate-left::before{content:''!important;display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:url(../assets/icons/status/clock.svg) center/contain no-repeat;mask:url(../assets/icons/status/clock.svg) center/contain no-repeat}
+i.fa-solid.fa-trash::before{content:''!important;display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:url(../assets/icons/actions/trash.svg) center/contain no-repeat;mask:url(../assets/icons/actions/trash.svg) center/contain no-repeat}
+i.fa-solid.fa-calendar-days::before{content:''!important;display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:url(../assets/icons/actions/calendar.svg) center/contain no-repeat;mask:url(../assets/icons/actions/calendar.svg) center/contain no-repeat}
+i.fa-solid.fa-chevron-down::before{content:''!important;display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:url(../assets/icons/actions/chevron-down.svg) center/contain no-repeat;mask:url(../assets/icons/actions/chevron-down.svg) center/contain no-repeat}
+/* Gambar toko, avatar, logo ringkas */
+.gtoko{width:44px;height:44px;flex:none;border-radius:8px;object-fit:cover}
+.saya{display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid var(--line);margin-bottom:4px}.saya img{width:40px;height:40px;border-radius:50%;object-fit:cover}.saya small{display:block;color:var(--mut)}
+.logomasuk{display:block;margin:0 auto 16px;max-width:100%}
+input#cari{background:var(--card) url(../assets/icons/actions/search.svg) 12px center/16px no-repeat;padding-left:38px}
+[data-theme=dark] input#cari{background-image:none;padding-left:12px}
+@media screen and (min-width:768px) and (max-width:1199px){#h>b{display:flex;justify-content:center;padding:4px 0}#h b img{content:url(../assets/brand/logo-symbol.svg);width:40px;height:40px}}
+
+/* Ikon aset lainnya */
+.ai,.galat::before,.toast::before,label:has(>[name=produk_habis])::before{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.18em;background:currentColor;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ai-arrow-left{-webkit-mask:url(../assets/icons/actions/arrow-left.svg) center/contain no-repeat;mask:url(../assets/icons/actions/arrow-left.svg) center/contain no-repeat}
+.ai-download{-webkit-mask:url(../assets/icons/actions/download.svg) center/contain no-repeat;mask:url(../assets/icons/actions/download.svg) center/contain no-repeat}
+.ai-filter{-webkit-mask:url(../assets/icons/actions/filter.svg) center/contain no-repeat;mask:url(../assets/icons/actions/filter.svg) center/contain no-repeat}
+.ai-upload{-webkit-mask:url(../assets/icons/actions/upload.svg) center/contain no-repeat;mask:url(../assets/icons/actions/upload.svg) center/contain no-repeat}
+.ai-edit{-webkit-mask:url(../assets/icons/actions/edit.svg) center/contain no-repeat;mask:url(../assets/icons/actions/edit.svg) center/contain no-repeat}
+.ai-map-pin{-webkit-mask:url(../assets/icons/business/map-pin.svg) center/contain no-repeat;mask:url(../assets/icons/business/map-pin.svg) center/contain no-repeat}
+.ai-package{-webkit-mask:url(../assets/icons/business/package.svg) center/contain no-repeat;mask:url(../assets/icons/business/package.svg) center/contain no-repeat}
+.ai-shopping-bag{-webkit-mask:url(../assets/icons/business/shopping-bag.svg) center/contain no-repeat;mask:url(../assets/icons/business/shopping-bag.svg) center/contain no-repeat}
+.ai-target{-webkit-mask:url(../assets/icons/business/target.svg) center/contain no-repeat;mask:url(../assets/icons/business/target.svg) center/contain no-repeat}
+.ai-users{-webkit-mask:url(../assets/icons/business/users.svg) center/contain no-repeat;mask:url(../assets/icons/business/users.svg) center/contain no-repeat}
+.ai-wallet{-webkit-mask:url(../assets/icons/business/wallet.svg) center/contain no-repeat;mask:url(../assets/icons/business/wallet.svg) center/contain no-repeat}
+.ai-pie-chart{-webkit-mask:url(../assets/icons/charts/pie-chart.svg) center/contain no-repeat;mask:url(../assets/icons/charts/pie-chart.svg) center/contain no-repeat}
+.ai-trending-up{-webkit-mask:url(../assets/icons/charts/trending-up.svg) center/contain no-repeat;mask:url(../assets/icons/charts/trending-up.svg) center/contain no-repeat}
+.ai-trending-down{-webkit-mask:url(../assets/icons/charts/trending-down.svg) center/contain no-repeat;mask:url(../assets/icons/charts/trending-down.svg) center/contain no-repeat}
+.ai-check-circle{-webkit-mask:url(../assets/icons/status/check-circle.svg) center/contain no-repeat;mask:url(../assets/icons/status/check-circle.svg) center/contain no-repeat}
+.ai-alert-circle{-webkit-mask:url(../assets/icons/status/alert-circle.svg) center/contain no-repeat;mask:url(../assets/icons/status/alert-circle.svg) center/contain no-repeat}
+.ai-info{-webkit-mask:url(../assets/icons/status/info.svg) center/contain no-repeat;mask:url(../assets/icons/status/info.svg) center/contain no-repeat}
+.ai-store{-webkit-mask:url(../assets/icons/navigation/store.svg) center/contain no-repeat;mask:url(../assets/icons/navigation/store.svg) center/contain no-repeat}
+.ai-users-nav{-webkit-mask:url(../assets/icons/navigation/users.svg) center/contain no-repeat;mask:url(../assets/icons/navigation/users.svg) center/contain no-repeat}
+.galat::before{content:'';margin-right:4px;-webkit-mask:url(../assets/icons/status/alert-circle.svg) center/contain no-repeat;mask:url(../assets/icons/status/alert-circle.svg) center/contain no-repeat}
+.toast::before{content:'';margin-right:6px;-webkit-mask:url(../assets/icons/status/check-circle.svg) center/contain no-repeat;mask:url(../assets/icons/status/check-circle.svg) center/contain no-repeat}
+.toast.beda::before{-webkit-mask:url(../assets/icons/status/x-circle.svg) center/contain no-repeat;mask:url(../assets/icons/status/x-circle.svg) center/contain no-repeat}
+label:has(>[name=produk_habis])::before{content:'';margin-right:6px;-webkit-mask:url(../assets/icons/business/package.svg) center/contain no-repeat;mask:url(../assets/icons/business/package.svg) center/contain no-repeat}
