@@ -187,14 +187,8 @@ setInterval(async()=>{if(!token||!D)return;try{const r=await(await fetch(api,{me
 function halamanLink(){
   const atas=kinerja('Video dan flash sale',()=>{const t=K.flatMap(p=>p.ditolak.map(x=>({...x,n:p.username})));
     return panel('Peringatan link dipakai ulang',t.length?tbl(['Sales','Dicoba untuk','Sudah dipakai di','Link'],t.map(x=>[esc(namaUser(x.n)),esc(toko(x.toko_kode))+'<br>'+tg(x.tanggal),esc(toko(x.toko_lama))+'<br>'+tg(x.tanggal_lama),link(x.link,x.jenis==='VIDEO'?'Video':'Flash sale')])):'<p><small>Tidak ada percobaan memakai link lama bulan ini.</small></p>')
-    +'<h2 class="seksi">Unggah ulang</h2>'+panel('Klik angka untuk melihat tanggalnya',tbl(['Sales','Jumlah'],K.map(p=>[esc(namaUser(p.username)),rinciK(p,'ulang','Unggah ulang')])))});
-  setTimeout(()=>{$('#cari').oninput=e=>{const baris=[...document.querySelectorAll('#link tr+tr')];baris.forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(e.target.value.toLowerCase()));
-    $('#nihil')?.remove();if(baris.length&&baris.every(r=>r.hidden))$('#link').insertAdjacentHTML('beforeend','<div id="nihil" class="kosong"><il-state nama="empty-search"></il-state><p>Pencarian tidak ditemukan.</p></div>')}});
-  const g={},grup=(t,k)=>g[t+'|'+k]=g[t+'|'+k]||{t,k,sales:new Set(),video:[],flash:[]};
-  D.video.forEach(v=>{const x=grup(v.tanggal_data,v.toko_kode);x.video.push(v.link);x.sales.add(v.diinput_oleh)});
-  D.laporan.forEach(l=>{const f=flashLink(l);if(!f.length)return;const x=grup(l.tanggal_data,l.toko_kode);x.flash.push(...f);x.sales.add(l.diinput_oleh)});
-  const baris=Object.values(g).sort((a,b)=>b.t.localeCompare(a.t)||toko(a.k).localeCompare(toko(b.k)));
-  return atas+`<h2 class="seksi">Semua link</h2>${filter()}<div class="c" id="link"><input id="cari" placeholder="Cari toko atau sales">${tbl(['Tanggal','Toko','Sales','Video','Flash sale'],baris.map(x=>[tg(x.t),esc(toko(x.k)),esc([...x.sales].map(namaUser).join(', ')),deret(x.video,'Video'),deret(x.flash,'Flash')]))}</div>`;
+    +'<h2 class="seksi">Unggah ulang</h2>'+(K.some(p=>p.ulang.length)?panel('Klik angka untuk melihat tanggalnya',tbl(['Sales','Jumlah'],K.filter(p=>p.ulang.length).map(p=>[esc(namaUser(p.username)),rinciK(p,'ulang','Unggah ulang')]))):'<div class="c"><small>Tidak ada unggah ulang bulan ini.</small></div>')});
+  return atas;
 }
 const flashLink=l=>[l.link_flash_sale,l.link_flash_sale_2,l.link_flash_sale_3].filter(Boolean);
 const deret=(a,label)=>a.map((u,i)=>link(u,label+' '+(i+1))).join(' · ')||'-';
