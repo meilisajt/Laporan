@@ -213,3 +213,13 @@ input#cari{background:var(--card) url(../assets/icons/actions/search.svg) 12px c
 .toast::before{content:'';margin-right:6px;-webkit-mask:url(../assets/icons/status/check-circle.svg) center/contain no-repeat;mask:url(../assets/icons/status/check-circle.svg) center/contain no-repeat}
 .toast.beda::before{-webkit-mask:url(../assets/icons/status/x-circle.svg) center/contain no-repeat;mask:url(../assets/icons/status/x-circle.svg) center/contain no-repeat}
 label:has(>[name=produk_habis])::before{content:'';margin-right:6px;-webkit-mask:url(../assets/icons/business/package.svg) center/contain no-repeat;mask:url(../assets/icons/business/package.svg) center/contain no-repeat}
+/* Cek link harian */
+.cek th:first-child{position:sticky;left:0;background:var(--card);z-index:1;text-align:left;min-width:150px;max-width:200px;white-space:normal}
+.cek td{min-width:84px;cursor:pointer}
+.cp{display:inline-block;font-size:12px;border-radius:6px;padding:2px 6px;margin:1px;white-space:nowrap}
+.cp.y{background:#e6f4ec;color:#14683f}.cp.n{background:#fcebec;color:#8f171b}
+.s-ok{box-shadow:inset 4px 0 #168653}.s-kurang{box-shadow:inset 4px 0 #b7720f}.s-kosong{box-shadow:inset 4px 0 #bf2025}.s-libur,.s-nanti{opacity:.55}.s-proses{box-shadow:inset 4px 0 #2563eb}
+.kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}.kal>b{text-align:center;font-size:12px}
+.kal>div{min-height:72px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 7px;cursor:pointer;overflow:hidden}.kal em{display:block;font-style:normal;font-weight:700}
+.kal .cp{font-size:11px;padding:1px 3px}@media(max-width:600px){.kal .cp{font-size:9px}}
+.tglk{min-height:32px;min-width:32px;padding:2px;margin:1px}
