@@ -68,7 +68,7 @@ function rekonsiliasi(){
   const kartu=(id,l,ket)=>`<div class="c angka"><small>${ikonJudul(l)}${l}</small><b id="${id}">-</b><small>${ket}</small></div>`;
   const tab=[1,2,3,4].map(n=>{const x=D.rekap.filter(r=>r.minggu[n-1].admin!==null&&r.minggu[n-1].jete!==null).length;
     return on(()=>{if($('#simpan').disabled||confirm('Perubahan belum disimpan. Pindah minggu?')){periodeR='M'+n;render()}},`Minggu ${n}<small class="hint" style="color:inherit">${rentangM(n)} · ${x}/${D.rekap.length} lengkap</small>`,n===w?'on':'')}).join('');
-  return `<h1>Rekonsiliasi</h1><div class="bar"><input type="month" id="bl" value="${ym}" aria-label="Bulan">${tab}</div>
+  return `<h1>Rekonsiliasi</h1><div class="bar">${window.pemilihMinggu?pemilihMinggu():''}${tab}</div>
   <div class="info"><b>Cara isi:</b> isi All Brand (angka sistem) dan JETE per toko, 1 kali tiap minggu. Enter pindah ke toko berikutnya, satu kolom Excel bisa langsung ditempel. Non-JETE = All Brand − JETE. Porsi = JETE ÷ All Brand. Cocok bila selisih All Brand dengan input sales maksimal ${pc(tol)}.</div>
   <div class="g">${kartu('sAll','Omset All Brand',`Total minggu ${w}`)}${kartu('sJete','Omset JETE',`Total minggu ${w}`)}${kartu('sNon','Omset non-JETE','All Brand − JETE')}${kartu('sPorsi','Porsi JETE','JETE ÷ All Brand')}</div>
   <p><small id="sIsi"></small></p>
@@ -92,7 +92,7 @@ function kelola(){
       return `<div class="c"><h2>${esc(u.nama)} <span class="tag">${t.length} dari 3 toko</span></h2>${t.map(r=>`<div class="baris"><span>${esc(toko(r.toko_kode))}</span>${on(()=>lepas(r,u.username),'<i class="fa-solid fa-xmark" aria-label="Lepas"></i>')}</div>`).join('')||'<p><small>Belum memegang toko.</small></p>'}
       ${t.length<3?`<div class="baris"><select data-tambah="${esc(u.username)}"><option value="">+ Tambah toko</option>${D.ringkas.filter(r=>!t.includes(r)).map(r=>`<option value="${r.toko_kode}">${esc(toko(r.toko_kode))}</option>`).join('')}</select></div>`:''}</div>`}).join('')}</div>`,
     Akun:()=>panel('Akun',on(()=>user(),'Tambah akun','p')+tbl(['Nama','Username','Role','Aktif',''],D.pengguna.map(u=>[esc(u.nama),esc(u.username),u.role,u.aktif,on(()=>user(u),'Ubah')+(u.role==='SALES'&&u.aktif==='YA'?' '+on(()=>resetPassword(u),'<i class="fa-solid fa-key"></i> Reset password'):'')]))),
-    Target:()=>`<div class="bar">Bulan <input type="month" id="bl" value="${D.bulan}"></div>`+panel('Target bulan '+D.bulan,tbl(['Toko','All Brand','JETE',''],D.capaian.map(c=>[esc(toko(c.toko_kode)),rb(c.target),rb(c.target_jete),on(()=>form('Target',[['target_all_brand','All Brand','rp',c.target],['target_jete','JETE','rp',c.target_jete]],'target',{toko_kode:c.toko_kode,bulan:D.bulan}),'Ubah')])))+trenTarget(),
+    Target:()=>`<div class="bar">${window.pemilihBulan?pemilihBulan(1):''}</div>`+panel('Target bulan '+D.bulan,tbl(['Toko','All Brand','JETE',''],D.capaian.map(c=>[esc(toko(c.toko_kode)),rb(c.target),rb(c.target_jete),on(()=>form('Target',[['target_all_brand','All Brand','rp',c.target],['target_jete','JETE','rp',c.target_jete]],'target',{toko_kode:c.toko_kode,bulan:D.bulan}),'Ubah')])))+trenTarget(),
     'Hari libur':()=>panel('Hari libur',PETUNJUK_LIBUR+on(()=>form('Tambah hari libur',[['tanggal','Tanggal','date'],['toko_kode','Berlaku untuk','select','SEMUA',[['SEMUA','Semua toko'],...opsiToko()]],['keterangan','Keterangan']],'libur'),'Tambah','p')+tbl(['Tanggal','Toko','Keterangan',''],D.libur.map(l=>[tg(l.tanggal),esc(toko(l.toko_kode)),esc(l.keterangan),on(()=>kirim('libur',{...l,hapus:true}),'Hapus')])))
   };
   return `<h1>Kelola</h1><div class="bar">${Object.keys(isi).map(k=>on(()=>{sub=k;render()},k,k===sub?'on':'')).join('')}</div>${isi[sub]()}`;
@@ -123,15 +123,15 @@ async function muatLog(o){
   }catch(e){$('#log').innerHTML=`<il-state nama="error-state"></il-state><p class="kosong">${esc(e.message)}</p>`}
 }
 function halamanLog(){
-  setTimeout(()=>{muatLog(0);$('#fl').onsubmit=e=>{e.preventDefault();cariLog=Object.fromEntries(new FormData(e.target));muatLog(0)}});
-  return `<h1>Riwayat aktivitas</h1><form class="bar" id="fl"><input type="date" name="dari" value="${cariLog.dari||''}" aria-label="Dari tanggal"><input type="date" name="sampai" value="${cariLog.sampai||''}" aria-label="Sampai tanggal"><input name="cari" placeholder="Cari nama, toko, aksi" value="${esc(cariLog.cari||'')}"><button class="p">Cari</button></form><div class="c" id="log">Memuat…</div>`;
+  setTimeout(()=>{muatLog(0);$('#fl').onsubmit=e=>{e.preventDefault();cariLog={...cariLog,...Object.fromEntries(new FormData(e.target))};muatLog(0)}});
+  return `<h1>Riwayat aktivitas</h1><form class="bar" id="fl">${window.pemilihLog?pemilihLog():''}<input name="cari" placeholder="Cari nama, toko, aksi" value="${esc(cariLog.cari||'')}"><button class="p">Cari</button></form><div class="c" id="log">Memuat…</div>`;
 }
 /* KPI dan peringatan link */
 let K=[];
 const rinciK=(p,kunci,judul)=>p[kunci].length?on(()=>dialog(judul+' '+esc(namaUser(p.username)),tbl(['Tanggal data','Toko',kunci==='pengajuan'?'Status':'Waktu unggah'],p[kunci].map(x=>[tg(x.tanggal),esc(toko(x.toko_kode)),esc(x.waktu)]))),p[kunci].length,'angka-link'):'0';
 function kinerja(judul,gambar){
   setTimeout(async()=>{try{K=await call('kinerja',{bulan:D.bulan});$('#kn').innerHTML=gambar()}catch(e){$('#kn').textContent=e.message}});
-  return `<h1>${judul}</h1><div class="bar"><input type="month" id="bl" value="${D.bulan}"></div><div id="kn">Memuat…</div>`;
+  return `<h1>${judul}</h1><div class="bar">${window.pemilihBulan?pemilihBulan():''}</div><div id="kn">Memuat…</div>`;
 }
 const ada=v=>v!==''&&v!==undefined;
 const nilaiK=(isi,gagal)=>gagal===null?isi:`<span class="${gagal?'beda':'ok'}">${isi} ${gagal?'✗':'✓'}</span>`;
@@ -171,7 +171,7 @@ function kalender(){
     else if(p?.status==='DITOLAK'&&!isi)[c,l]=['tolak','Ditolak'];
     if((D.libur.some(x=>x.tanggal===t&&(x.toko_kode==='SEMUA'||x.toko_kode===k)))&&!isi)[c,l]=['libur','Libur'];
     return t>hari?`<div class="tgl">${i+1}</div>`:`<button class="tgl ${c}" data-a="${aksi.push(f)-1}"><b>${i+1}</b><small>${l}</small></button>`}).join('');
-  return `<div class="bar"><select id="tk">${opsiToko().map(([v,l])=>`<option value="${v}" ${v===k?'selected':''}>${esc(l)}</option>`).join('')}</select><input type="month" id="bl" value="${D.bulan}"></div><div class="kal">${sel}</div>`;
+  return `<div class="bar"><select id="tk">${opsiToko().map(([v,l])=>`<option value="${v}" ${v===k?'selected':''}>${esc(l)}</option>`).join('')}</select>${window.pemilihBulan?pemilihBulan():''}</div><div class="kal">${sel}</div>`;
 }
 function halamanAjuan(){
   setTimeout(()=>{if($('#tk'))$('#tk').onchange=e=>{tokoK=e.target.value;render()}});
@@ -186,20 +186,23 @@ setInterval(async()=>{if(!token||!D)return;try{const r=await(await fetch(api,{me
   if(!r.ok)return;D.pengajuan=r.data.pengajuan;const n=perluTindakan(),b=$('#nb');if(b){b.textContent=n;b.hidden=!n}}catch(e){}},120000);
 const flashLink=l=>[l.link_flash_sale,l.link_flash_sale_2,l.link_flash_sale_3].filter(Boolean);
 const deret=(a,label)=>a.map((u,i)=>link(u,label+' '+(i+1))).join(' · ')||'-';
-function setorVideo(){
-  setTimeout(()=>{$('#fv').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));
-    try{await call('setorVideo',v);render()}catch(x){pesan(x.message,1)}}});
-  const list=[...D.video].sort((a,b)=>b.tanggal_data.localeCompare(a.tanggal_data));
-  return `<h1>Setor Video</h1><p><small>Satu isian untuk satu video, dikirim di hari video di-upload. Tanggalnya otomatis hari ini.</small></p>
-  <form class="c" id="fv"><label>Toko<select name="toko_kode">${opsiToko().map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('')}</select></label><label>Link video<input name="link" type="url" required></label><button class="p">${ik('upload')} Setor</button></form>
-  <h2 class="seksi">Sudah disetor</h2><div class="c">${tbl(['Tanggal','Toko','Sales','Video'],list.map(v=>[tg(v.tanggal_data),esc(toko(v.toko_kode)),esc(namaUser(v.diinput_oleh)),link(v.link,'Buka video')]))}</div>`;
+/* laporan + link video per toko dan tanggal, ditambah draft yang belum dikirim */
+function laporanSaya(){
+  const punya=new Set(D.toko.map(t=>t.toko_kode)),baris={};
+  const ambil=(k,t)=>baris[t+'|'+k]=baris[t+'|'+k]||{k,t,video:[]};
+  D.laporan.forEach(l=>ambil(l.toko_kode,l.tanggal_data).l=l);
+  (D.video||[]).filter(v=>punya.has(v.toko_kode)).forEach(v=>ambil(v.toko_kode,v.tanggal_data).video.push(v.link));
+  const draft=daftarDraft().filter(d=>punya.has(d.k)).sort((a,b)=>b.t.localeCompare(a.t));
+  return `<h1>Laporan saya</h1><p>${on(()=>lapor('',D.toko[0]?.hari_ini),'Isi laporan','p')}</p>
+  ${draft.length?`<div class="c ingat"><b>Draft belum dikirim</b>${draft.map(d=>`<div class="baris"><span>${esc(toko(d.k))} · ${tg(d.t)}</span>${on(()=>lapor(d.k,d.t),'Lanjutkan')}</div>`).join('')}</div>`:''}
+  <div class="c">${tbl(['Tanggal','Toko','Omzet kotor','Flash sale','Video','Diinput',''],Object.keys(baris).sort().reverse().map(x=>{const {k,t,l,video}=baris[x];
+    return [tg(t),esc(toko(k)),l?rb(l.omset_kotor):'-',l?deret(flashLink(l),'Flash'):'-',deret(video,'Video'),l?esc(l.diinput_oleh+', '+l.waktu_input):'<small>Laporan belum diisi</small>',on(()=>lapor(k,t),l?'Ubah':'Isi')]}))}</div>`;
 }
-const ajukan=()=>form('Buat pengajuan',[['toko_kode','Toko','select','',opsiToko()],['tanggal_data','Tanggal data yang telat','date'],['alasan','Alasan','area']],'ajukan');
+const ajukan=(k='',t='')=>form('Buat pengajuan',[['toko_kode','Toko','select',k,opsiToko()],['tanggal_data','Tanggal data yang telat','date',t],['alasan','Alasan','area']],'ajukan');
 const halaman={
   Dashboard:['chart-line',dashboard],
   Briefing:['sun',briefing],
-  'Setor Video':['video',setorVideo],
-  Laporan:['report',()=>`<h1>Laporan saya</h1><p>${on(()=>lapor('',D.toko[0]?.hari_ini),'Isi laporan','p')}</p><div class="c">${tbl(['Tanggal','Toko','Omzet kotor','Flash sale','Diinput',''],[...D.laporan].reverse().map(l=>[tg(l.tanggal_data),esc(toko(l.toko_kode)),rb(l.omset_kotor),deret(flashLink(l),'Flash'),esc(l.diinput_oleh+', '+l.waktu_input),on(()=>lapor(l.toko_kode,l.tanggal_data),'Ubah')]))}</div>`],
+  Laporan:['report',laporanSaya],
   Pengajuan:['inbox',halamanAjuan],
   Link:['link',()=>''],KPI:['gauge-high',kpi],
   Rekonsiliasi:['scale-balanced',rekonsiliasi],Kelola:['gear',kelola],
@@ -207,7 +210,7 @@ const halaman={
 };
 function render(){
   aksi=[];grafik.forEach(g=>g.destroy());grafik=[];
-  const tabs=admin()?['Dashboard','Briefing','Rekonsiliasi','Pengajuan','Link','KPI','Kelola','Log']:['Dashboard','Laporan','Cek Link','Setor Video','Briefing','Pengajuan'];
+  const tabs=admin()?['Dashboard','Briefing','Rekonsiliasi','Pengajuan','Link','KPI','Kelola','Log']:['Dashboard','Briefing','Laporan','Cek Link','Pengajuan'];
   if(!tabs.includes(tab))tab='Dashboard';
   $('#h').hidden=false;
   $('#h').innerHTML=`<b><img src="assets/brand/logo-${document.documentElement.dataset.theme==='dark'?'dark':'light'}.svg" alt="Laporan Sales" width="160" height="36" onerror="this.replaceWith(this.alt)"></b>${tabs.filter(t=>t!=='Log').map((t,i)=>on(()=>{tab=t;$('#h').classList.remove('buka');if(t==='Dashboard'&&rentang.nama)return gantiBulan(D.bulan);render()},`<i class="fa-solid fa-${halaman[t][0]}"></i>${t}${t==='Pengajuan'?`<em class="nb" id="nb" ${perluTindakan()?'':'hidden'}>${perluTindakan()}</em>`:''}`,(t===tab?'on ':'')+(i>2?'lain':''))).join('')}${on(()=>$('#h').classList.toggle('buka'),'<i class="fa-solid fa-ellipsis"></i>Lainnya','menu')}`;
@@ -222,7 +225,7 @@ document.addEventListener('change',e=>{const s=e.target.dataset;
   atur(s.toko,[...r.sales.filter(n=>n!==s.lama),e.target.value]);
 });
 /* hint saat hover, berlaku di semua halaman termasuk tautan bagikan */
-const HINT={'dashboard':'Ringkasan omzet, target, dan tren','briefing':'Pesan pagi per toko untuk sales','rekonsiliasi':'Isi omzet All Brand dan JETE per minggu','pengajuan':'Permintaan isi laporan yang lewat batas','link':'Link video dan flash sale','kpi':'Penilaian kerja per sales','kelola':'Toko, akun, target, hari libur','log':'Riwayat aktivitas','laporan':'Laporan harian','setor video':'Kirim link video hari ini',
+const HINT={'dashboard':'Ringkasan omzet, target, dan tren','briefing':'Pesan pagi per toko untuk sales','rekonsiliasi':'Isi omzet All Brand dan JETE per minggu','pengajuan':'Permintaan isi laporan yang lewat batas','link':'Link video dan flash sale','kpi':'Penilaian kerja per sales','kelola':'Toko, akun, target, hari libur','log':'Riwayat aktivitas','laporan':'Laporan harian',
 'omzet bersih':'Omset kotor − pesanan batal. Kartu dan capaian memakai rekonsiliasi admin','total order':'Jumlah order dari input sales','order':'Jumlah order dari input sales','pengunjung':'Jumlah pengunjung dari input sales','biaya iklan':'Jumlah biaya iklan dari input sales','iklan':'Biaya iklan dari input sales','roas':'Omzet rekonsiliasi ÷ biaya iklan pada minggu yang sudah direkonsiliasi',
 'target (%)':'Omzet rekonsiliasi ÷ target','target':'Target dari menu Kelola','omzet':'Omzet bersih','sisa':'Target − omzet rekonsiliasi, minimal 0','video':'Hari kerja ada video ÷ hari kerja lewat','flash sale':'Hari kerja dengan 3 link lengkap ÷ hari kerja lewat','selisih':'Angka admin − input sales','kekurangan':'Seharusnya tercapai − angka admin, minimal 0','kontribusi':'Omzet toko ÷ total semua toko','angka admin':'Omzet All Brand hasil rekonsiliasi','input sales':'Omset kotor − batal dari laporan sales','all brand':'Omzet semua merek, diisi admin per minggu','non-jete':'All Brand − JETE','porsi':'Bagian terhadap total','jete':'Omzet JETE, diisi admin per minggu','realisasi':'Omzet bersih dari laporan sales','capaian':'Omzet dibanding target','hari di bawah':'Hari dengan omzet atau order di bawah standar','rata-rata waktu':'Rata-rata jam unggahan pertama','laporan telat':'Diunggah setelah tanggal data berakhir','unggah ulang':'Kiriman ulang untuk tanggal yang sama','toko':'Klik nama toko untuk rincian','status':'Keadaan data saat ini'};
 const KUNCI=Object.keys(HINT).sort((a,b)=>b.length-a.length);

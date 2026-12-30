@@ -24,6 +24,9 @@ async function muatCek(gambar,dari,sampai){
     const [d,kinerja]=await Promise.all([call('data',{bulan:sampai.slice(0,7),dari,sampai}),
       admin()?Promise.all(bulan.map(b=>call('kinerja',{bulan:b}))):[]]);
     if(n!==cek.n)return;
+    // sales hanya melihat toko yang ditugaskan kepadanya
+    if(!admin()){const punya=new Set(D.toko.map(t=>t.toko_kode));
+      ['toko','video','laporan','capaian','ringkas'].forEach(x=>d[x]=(d[x]||[]).filter(y=>punya.has(y.toko_kode)))}
     const orang=kinerja.flat(),dalam=x=>x.tanggal>=dari&&x.tanggal<=sampai;
     d.salah=orang.flatMap(p=>p.ditolak.filter(dalam).map(x=>({...x,oleh:p.username})));
     d.ulang=orang.flatMap(p=>p.ulang.filter(dalam).map(x=>({...x,oleh:p.username})));
@@ -113,7 +116,7 @@ function kpiToko(){
       `<span class="cp ${lulus?'y':'n'}">${lulus?'Tercapai':'Belum'}</span>`,r.kurang.length?r.kurang.map(d=>`<button type="button" class="tglk" data-sel="${esc(r.k)}|${d}">${+d.slice(8)}</button>`).join(''):'-']}))
     +'<p><small>Dihitung sampai kemarin, tanpa hari libur dari admin. Omzet = laporan sales (kotor dikurangi batal), dibanding target prorata sampai kemarin.</small></p>';
 }
-const kepalaBulan=()=>`<div class="bar">Bulan <input type="month" id="cb" value="${D.bulan}"></div>`;
+const kepalaBulan=()=>`<div class="bar">${window.pemilihBulan?pemilihBulan():''}</div>`;
 function halamanCek(){
   const r=rentangCek();setTimeout(()=>muatCek(gambarCek,r.dari,r.sampai));
   const nama=D.toko.find(t=>t.toko_kode===saring.toko)?.nama_toko||'Semua toko';

@@ -85,8 +85,7 @@ const tombolLaporan=()=>`<div class="bar saring">${ik('filter')}${on(presentasi,
 /* halaman publik: hanya membaca. Memakai dashboard() yang sama dengan halaman login */
 function gambarPublik(){
   aksi=[];grafik.forEach(g=>g.destroy());grafik=[];
-  $('#m').innerHTML=dashboard();
-  if($('#bl'))$('#bl').onchange=e=>gantiBulan(e.target.value);
+  $('#m').innerHTML=halaman.Dashboard[1]();
 }
 async function publik(){
   try{const r=await call('publik',{kunci:location.hash.slice(7),...rentang});D={...r,user:null};gambarPublik()}

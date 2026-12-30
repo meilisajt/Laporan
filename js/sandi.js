@@ -35,3 +35,17 @@ function lupaSandi(){
     },()=>login());
   },()=>login());
 }
+/* tombol mata di semua isian password, di halaman mana pun */
+const MATA=svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  MATA_TUTUP=svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM4 20L20 4"/><circle cx="12" cy="12" r="3"/>');
+function pasangMata(){
+  document.querySelectorAll('input[type=password]:not([data-mata])').forEach(i=>{
+    i.dataset.mata=1;
+    const w=document.createElement('span'),b=document.createElement('button');
+    w.className='mata';b.type='button';i.before(w);w.append(i,b);
+    const atur=lihat=>{i.type=lihat?'text':'password';b.innerHTML=lihat?MATA_TUTUP:MATA;b.title=lihat?'Sembunyikan password':'Lihat password';b.setAttribute('aria-label',b.title)};
+    atur(false);b.onclick=e=>{e.preventDefault();atur(i.type==='password')};
+  });
+}
+new MutationObserver(pasangMata).observe(document.body,{childList:true,subtree:true});
+pasangMata();
