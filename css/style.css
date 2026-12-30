@@ -280,3 +280,8 @@ label[hidden]{display:none}.galat:empty{display:none}
 .toast,.toast.beda{width:min(560px,92vw);max-height:90vh;overflow:auto;padding:32px 24px;font-size:20px}
 .toast il-state,#d form>il-state{width:min(440px,100%,70vh);margin:0 auto 16px}
 #m il-state{width:min(420px,100%)}#m .lapor aside il-state{width:160px}#m .ch il-state{width:min(260px,100%)}
+
+/* Briefing: target lebih kecil, sisa target paling menonjol */
+.brief .baris.target{font-size:.85rem;opacity:.8}
+.brief .baris.sisa{font-size:1.05rem;flex-wrap:wrap}
+.brief .baris.sisa b{font-size:1.5rem;margin-left:auto;text-align:right}
