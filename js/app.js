@@ -44,7 +44,7 @@ function form(judul,isian,a,tetap={},konfirmasi){
   $('#m').innerHTML=`<div class="c isian"><button type="button" id="batal">${ik('arrow-left')} Kembali</button><form><h1>${judul}</h1>${isian.map(([n,l,j='text',v='',o,opt])=>`<label class="${j==='area'?'penuh':''}">${l}${
     j==='select'?`<select name="${n}">${o.map(([k,t])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(t)}</option>`).join('')}</select>`
     :j==='area'?`<textarea name="${n}">${esc(v)}</textarea>`
-    :`<input name="${n}" ${j==='rp'?`inputmode="numeric" data-rp value="${v===''?'':ribuan(v)}"`:`type="${j}" value="${esc(v)}"`} ${opt?'':'required'}>`}</label>`).join('')}
+    :`<input name="${n}" ${j==='rp'?`inputmode="numeric" data-rp value="${v===''?'':ribuan(v)}"`:`type="${j}" ${j==='number'?'step="any" min="0"':''} value="${esc(v)}"`} ${opt?'':'required'}>`}</label>`).join('')}
   <p id="x" class="penuh"></p><button class="p">Simpan</button></form></div>`;
   scrollTo(0,0);
   $('#batal').onclick=()=>render();

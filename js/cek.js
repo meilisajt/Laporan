@@ -12,11 +12,12 @@ function sel(k,t){
 const chip=c=>c.s==='libur'?'<small>Libur</small>':c.s==='nanti'?'':`<span class="cp ${c.v.length?'y':'n'}">Video ${c.v.length||'✗'}</span><span class="cp ${c.f.length>=MIN_FS?'y':'n'}">FS ${c.f.length}/${MIN_FS}</span>`;
 function ringkasToko(t){
   const k=t.toko_kode,hari=tglBulan(cek.bln).map(d=>({d,...sel(k,d)})).filter(x=>x.wajib);
-  return {k,nama:t.nama_toko,n:hari.length,v:hari.filter(x=>x.v.length).length,f:hari.filter(x=>x.f.length>=MIN_FS).length,
+  return {k,nama:t.nama_toko,n:hari.length,total:tglBulan(cek.bln).filter(d=>!liburkah(d,k)).length,v:hari.filter(x=>x.v.length).length,f:hari.filter(x=>x.f.length>=MIN_FS).length,
     kurang:hari.filter(x=>x.s!=='ok').map(x=>x.d),salah:cek.d.salah.filter(x=>x.toko_kode===k),sales:cek.d.ringkas.find(r=>r.toko_kode===k)?.sales||[]};
 }
 async function muatCek(gambar){
-  const b=cek.bln||(cek.bln=D.bulan),h=tglBulan(b);
+  if(cek.bln!==D.bulan){cek.bln=D.bulan;cek.d=null;cek.m=null}
+  const b=cek.bln,h=tglBulan(b);
   try{
     const d=await call('data',{bulan:b,dari:h[0],sampai:h.at(-1)});
     d.salah=admin()?(await call('kinerja',{bulan:b})).flatMap(p=>p.ditolak.map(x=>({...x,oleh:p.username}))):[];
@@ -59,16 +60,17 @@ function rinciHari(t){
 function kpiToko(){
   const el=$('#cek');if(!el||!cek.d)return;
   const baris=cek.d.toko.map(t=>{const r=ringkasToko(t);
-    r.omzet=cek.d.laporan.filter(l=>l.toko_kode===r.k).reduce((s,l)=>s+Number(l.omset_kotor)-Number(l.pesanan_batal),0);
-    r.target=cek.d.capaian.find(c=>c.toko_kode===r.k)?.target||0;return r}).sort((a,b)=>b.kurang.length-a.kurang.length);
+    r.omzet=cek.d.laporan.filter(l=>l.toko_kode===r.k&&l.tanggal_data<t.hari_ini).reduce((s,l)=>s+Number(l.omset_kotor)-Number(l.pesanan_batal),0);
+    r.target=cek.d.capaian.find(c=>c.toko_kode===r.k)?.target||0;
+    r.prorata=r.total?r.target*r.n/r.total:0;return r}).sort((a,b)=>b.kurang.length-a.kurang.length);
   const skor=(x,n)=>n?`<span class="cp ${x>=n?'y':'n'}">${x}/${n}</span>`:'-';
   el.innerHTML=tbl(['Toko','Video','Flash sale','Link ditolak','Omzet / target','Status','Tanggal belum lengkap'],baris.map(r=>{
-    const lulus=r.n&&r.v>=r.n&&r.f>=r.n&&r.target&&r.omzet>=r.target;
-    return [`${esc(r.nama)}<br><small>${r.sales.map(n=>esc(namaUser(n))).join(', ')||'Belum ada sales'}</small>`,skor(r.v,r.n),skor(r.f,r.n),r.salah.length||'-',r.target?pc(r.omzet/r.target):'-',
+    const lulus=r.n&&r.v>=r.n&&r.f>=r.n&&r.prorata&&r.omzet>=r.prorata;
+    return [`${esc(r.nama)}<br><small>${r.sales.map(n=>esc(namaUser(n))).join(', ')||'Belum ada sales'}</small>`,skor(r.v,r.n),skor(r.f,r.n),r.salah.length||'-',r.prorata?pc(r.omzet/r.prorata):'-',
       `<span class="cp ${lulus?'y':'n'}">${lulus?'Tercapai':'Belum'}</span>`,r.kurang.length?r.kurang.map(d=>`<button type="button" class="tglk" data-sel="${esc(r.k)}|${d}">${+d.slice(8)}</button>`).join(''):'-']}))
-    +'<p><small>Dihitung sampai kemarin, tanpa Minggu dan hari libur. Omzet = laporan sales (kotor dikurangi batal).</small></p>';
+    +'<p><small>Dihitung sampai kemarin, tanpa Minggu dan hari libur. Omzet = laporan sales (kotor dikurangi batal), dibanding target prorata sampai kemarin.</small></p>';
 }
-const kepalaBulan=()=>`<div class="bar">Bulan <input type="month" id="cb" value="${cek.bln||D.bulan}"></div>`;
+const kepalaBulan=()=>`<div class="bar">Bulan <input type="month" id="cb" value="${D.bulan}"></div>`;
 function halamanCek(){setTimeout(()=>muatCek(gambarCek));return `<h1>Cek link harian</h1>${kepalaBulan()}<div id="cek"><p>Memuat…</p></div>`}
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-sel],[data-hari],[data-mode],[data-m],[data-km]');if(!b)return;const s=b.dataset;
@@ -79,7 +81,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('td[data-sel],.kal>div'))e.target.click()});
 document.addEventListener('change',e=>{
   if(e.target.id==='ct'){cek.toko=e.target.value;gambarCek()}
-  if(e.target.id==='cb'&&e.target.value){cek.bln=e.target.value;cek.d=null;render()}
+  if(e.target.id==='cb'&&e.target.value)gantiBulan(e.target.value);
 });
 halaman['Cek Link']=['list-check',halamanCek];
 if(halaman.KPI){const perSales=halaman.KPI[1];halaman.KPI[1]=()=>{
