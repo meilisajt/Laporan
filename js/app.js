@@ -12,7 +12,7 @@ const admin=()=>!!D.user&&D.user.role!=='SALES';
 function pesan(t,gagal){const x=document.createElement('div');x.className='toast'+(gagal?' beda':'');x.setAttribute('role','status');x.textContent=t;document.body.append(x);setTimeout(()=>x.remove(),3500)}
 let sibuk=0;
 async function call(a,data={}){
-  if(!['data','publik','kinerja','login','log','logout','gantiPassword'].includes(a))data={...data,muat:{bulan,...rentang}};
+  if(!['data','publik','kinerja','login','log','logout','gantiPassword','statusSandi','aturPertanyaan','lupaTanya','lupaReset'].includes(a))data={...data,muat:{bulan,...rentang}};
   sibuk++;$('#load').hidden=false;document.activeElement?.blur();
   try{
     const r=await fetch(api,{method:'POST',body:JSON.stringify({aksi:a,token,data})}).then(x=>x.json())
@@ -24,13 +24,14 @@ async function call(a,data={}){
 }
 async function muat(){
   try{D=await call('data',{bulan,...rentang});bulan=D.bulan;render()}
-  catch(e){if(!token)return;if(D)pesan(e.message,1);else $('#m').innerHTML=`<il-state nama="error-state"></il-state><p class="kosong">${esc(e.message)}</p><button onclick="muat()">Coba lagi</button>`}
+  catch(e){if(!token)return;if(e.message==='Ganti password dulu'){$('#h').hidden=true;return gantiSandi().catch(x=>pesan(x.message,1))}if(D)pesan(e.message,1);else $('#m').innerHTML=`<il-state nama="error-state"></il-state><p class="kosong">${esc(e.message)}</p><button onclick="muat()">Coba lagi</button>`}
 }
 function keluar(){token=null;D=null;sessionStorage.clear();$('#d').close();$('#h').hidden=true;login()}
 function login(){
   $('#m').innerHTML=`<form id="f" style="max-width:340px;margin:10vh auto"><img class="logomasuk" src="assets/brand/logo-${document.documentElement.dataset.theme==='dark'?'dark':'light'}.svg" alt="" width="200"><h2>Laporan Sales Doran</h2>
   ${api?'':'<label>URL API (/exec)<input name="api" type="url" required></label>'}
-  <label>Username<input name="u" autocomplete="username" required></label><label>Password<input name="p" type="password" autocomplete="current-password" required></label><button class="p">Masuk</button><p id="e"></p></form>`;
+  <label>Username<input name="u" autocomplete="username" required></label><label>Password<input name="p" type="password" autocomplete="current-password" required></label><button class="p">Masuk</button><button type="button" id="lupa">Lupa password?</button><p id="e"></p></form>`;
+  $('#lupa').onclick=()=>{const a=$('#f').elements.api;if(a?.value){api=a.value;localStorage.setItem('api',api)}lupaSandi()};
   $('#f').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));
     if(v.api){api=v.api;localStorage.setItem('api',api)}
     $('#e').textContent='Memeriksa…';

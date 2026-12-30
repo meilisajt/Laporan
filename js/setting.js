@@ -34,7 +34,7 @@ const aksiSet={
       {duration:750,easing:'cubic-bezier(.4,0,.2,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
     t.finished.finally(()=>akar.classList.remove('ganti-tema'));
   },
-  sandi(){form('Ganti password',[['lama','Password lama','password'],['baru','Password baru (min. 8)','password']],'gantiPassword')},
+  sandi(){menuSandi()},
   pasang(){pasang()},
   async keluar(){try{await call('logout')}catch(e){}keluar()}
 };
