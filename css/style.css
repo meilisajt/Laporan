@@ -274,3 +274,9 @@ button.ck-pil:hover{filter:brightness(.94);box-shadow:0 0 0 2px var(--focus)}
 .mata button{position:absolute;right:4px;top:50%;margin-top:-20px;width:44px;height:40px;padding:0;border:0;background:none;display:grid;place-items:center}
 .mata button:active:not(:disabled){transform:none}
 label[hidden]{display:none}.galat:empty{display:none}
+.toast,.toast.beda{position:fixed;inset:0;z-index:90;margin:auto;width:min(320px,86vw);height:fit-content;max-height:80vh;padding:20px;text-align:center;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px #0006;cursor:pointer}
+.toast::before,.toast.beda::before{display:none}.toast il-state{width:150px;margin-bottom:8px}.toast b{display:block}.toast.beda b{color:var(--red)}
+/* ilustrasi ukuran besar: popup pesan, popup tersimpan, dan halaman kosong. Panel samping tetap kecil */
+.toast,.toast.beda{width:min(560px,92vw);max-height:90vh;overflow:auto;padding:32px 24px;font-size:20px}
+.toast il-state,#d form>il-state{width:min(440px,100%,70vh);margin:0 auto 16px}
+#m il-state{width:min(420px,100%)}#m .lapor aside il-state{width:160px}#m .ch il-state{width:min(260px,100%)}
