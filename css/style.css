@@ -223,3 +223,15 @@ label:has(>[name=produk_habis])::before{content:'';margin-right:6px;-webkit-mask
 .kal>div{min-height:72px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 7px;cursor:pointer;overflow:hidden}.kal em{display:block;font-style:normal;font-weight:700}
 .kal .cp{font-size:11px;padding:1px 3px}@media(max-width:600px){.kal .cp{font-size:9px}}
 .tglk{min-height:32px;min-width:32px;padding:2px;margin:1px}
+/* cek link harian */
+.cek.grid th{text-align:center}
+.cek.grid th:first-child{text-align:left}
+.cek.grid td{min-width:52px;text-align:center;border:1px solid var(--line)}
+.cek.grid td.x-kurang{background:#f4cccc;color:#20242c}
+.cek.grid td.x-proses{background:#dbe8fd;color:#20242c}
+.cek.grid th.x-minggu{color:var(--red)}
+.kal.cekkal>div.h-libur{background:#c83b3b;border-color:#c83b3b;color:#fff}
+.kal.cekkal>div.h-nanti{opacity:.45}
+.bdg{display:inline-block;min-width:24px;padding:2px 6px;border-radius:12px;background:var(--red);color:#fff;font-weight:700;font-size:13px;text-align:center}
+.bdg.proses{background:var(--focus)}
+.kal.cekkal>div.h-libur small{color:#fff}
