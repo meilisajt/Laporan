@@ -9,7 +9,16 @@ const toko=k=>(D.toko.find(t=>t.toko_kode===k)||{nama_toko:k}).nama_toko;
 const link=(u,l)=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`:'-';
 const admin=()=>!!D.user&&D.user.role!=='SALES';
 
-function pesan(t,gagal){const x=document.createElement('div');x.className='toast'+(gagal?' beda':'');x.setAttribute('role','status');x.textContent=t;document.body.append(x);setTimeout(()=>x.remove(),3500)}
+/* pesan di tengah layar dengan ilustrasi aset. popover = lapisan teratas, di atas lonceng, pengaturan, dan dialog */
+let waktuPesan;
+function pesan(t,gagal){
+  document.querySelector('.toast')?.remove();clearTimeout(waktuPesan);
+  const x=document.createElement('div'),proses=t.endsWith('…');
+  x.className='toast'+(gagal?' beda':'');x.popover='manual';x.setAttribute('role',gagal?'alert':'status');
+  x.innerHTML=(proses?'':`<il-state nama="${gagal?'error':'success'}-state"></il-state>`)+`<b>${esc(t)}</b>`;
+  x.onclick=()=>x.remove();document.body.append(x);x.showPopover?.();
+  waktuPesan=setTimeout(()=>x.remove(),gagal?5000:3000);
+}
 let sibuk=0;
 async function call(a,data={}){
   if(!['data','publik','kinerja','login','log','logout','gantiPassword','statusSandi','aturPertanyaan','lupaTanya','lupaReset'].includes(a))data={...data,muat:{bulan,...rentang}};
@@ -18,7 +27,7 @@ async function call(a,data={}){
     const r=await fetch(api,{method:'POST',body:JSON.stringify({aksi:a,token,data})}).then(x=>x.json())
       .catch(()=>{throw Error('Tidak bisa terhubung ke server. Periksa koneksi. Kalau sedang menyimpan, cek dulu apakah data sudah masuk sebelum mengulang.')});
     if(!r.ok){if(/Sesi habis/.test(r.pesan))keluar();throw Error(r.pesan)}
-    if(data.muat){D=r.data.data;bulan=D.bulan;pesan('Tersimpan');return r.data.hasil}
+    if(data.muat){D=r.data.data;bulan=D.bulan;if(!['kirimLaporan','setorVideo'].includes(a))pesan('Tersimpan');return r.data.hasil}
     return r.data;
   }finally{if(!--sibuk)$('#load').hidden=true}
 }
@@ -51,7 +60,7 @@ function form(judul,isian,a,tetap={},konfirmasi){
   $('#m form').onsubmit=async e=>{e.preventDefault();const v={...tetap,...Object.fromEntries(new FormData(e.target))};
     if(v.setuju)v.setuju=v.setuju==='ya';
     if(konfirmasi&&!await konfirmasi(v))return;
-    try{await (typeof a==='function'?a(v):call(a,v));if(konfirmasi)setTimeout(berhasil);if(a==='gantiPassword')keluar();else render()}catch(x){if($('#x'))$('#x').textContent=x.message;e.target.dispatchEvent(new CustomEvent('galat',{detail:x.message}))}};
+    try{const hasil=await (typeof a==='function'?a(v):call(a,v));if(konfirmasi)setTimeout(berhasil,0,hasil);if(a==='gantiPassword')keluar();else render()}catch(x){if($('#x'))$('#x').textContent=x.message;e.target.dispatchEvent(new CustomEvent('galat',{detail:x.message}))}};
 }
 document.addEventListener('input',e=>{if(e.target.dataset.rp!==undefined)e.target.value=ribuan(e.target.value)});
 document.addEventListener('paste',e=>{if(e.target.dataset.rp===undefined)return;e.preventDefault();
@@ -99,9 +108,9 @@ function konfirmasiLapor(v){
   d.returnValue='';d.showModal();
   return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue==='ya'),{once:true}));
 }
-function berhasil(){
+function berhasil(judul){
   const d=$('#d');
-  d.innerHTML=`<form method="dialog"><il-state nama="success-state"></il-state><h2 class="kosong">Laporan tersimpan</h2><button class="p">Selesai</button></form>`;
+  d.innerHTML=`<form method="dialog"><il-state nama="success-state"></il-state><h2 class="kosong">${esc(typeof judul==='string'?judul:'Laporan tersimpan')}</h2><button class="p">Selesai</button></form>`;
   if(!d.open)d.showModal();
 }
 function lapor(k,t){
@@ -110,44 +119,58 @@ function lapor(k,t){
   if(lewatBatas(k,t))return popupLewat(k,t);
   const l=[...D.laporan,...(D.laporan_bulan||[])].find(x=>x.toko_kode===k&&x.tanggal_data===t)||{};
   const f=(n,label,j,opt)=>[n,label,j,l[n]??'',null,opt];
-  let key=kunciDraft(k,t),diubah=false,fm;
+  let key=kunciDraft(k,t),diubah=false,fm,awal='';
   const isian=()=>{const v=Object.fromEntries(new FormData(fm));delete v.tanggal_data;return v};
   const simpanDraft=()=>{const baru=kunciDraft(k,fm.tanggal_data.value);if(baru!==key)hapusDraft(key);key=baru;return tulisDraft(key,isian())};
+  /* satu tombol: yang dikirim mengikuti isian */
+  const bagianLaporan=()=>{const {link_video,...x}=isian();return JSON.stringify(x)};
+  const berubah=()=>fm.tanggal_data.value!==t||bagianLaporan()!==awal;
+  const mode=()=>{const i=fm.link_video,video=i.value&&i.validity.valid,ubahan=berubah(),
+      lengkap=[...fm.elements].every(x=>x===i||!x.willValidate||x.validity.valid);
+    if(video&&(!ubahan||!lengkap))return 'video';
+    return l.toko_kode&&!ubahan&&!i.value?'terkirim':'laporan'};
   const kirimIsi=async v=>{
     const {link_video,...laporan}=v;
+    if(mode()==='video'){
+      await call('setorVideo',{toko_kode:k,link:link_video});
+      fm.link_video.value='';if(berubah())simpanDraft();else hapusDraft(key);
+      return 'Video tersimpan';
+    }
     try{await call('kirimLaporan',laporan)}
     catch(e){if(/lewat batas/i.test(e.message)){simpanDraft();popupLewat(k,v.tanggal_data)}throw e}
     hapusDraft(key);
     if(link_video)try{await call('setorVideo',{toko_kode:k,link:link_video})}
-      catch(e){tulisDraft(key,{link_video});pesan('Laporan tersimpan, tetapi video gagal: '+e.message,1)}
+      catch(e){tulisDraft(key,{link_video});return 'Laporan tersimpan, tetapi video gagal: '+e.message}
   };
   form('Laporan harian',[['tanggal_data','Tanggal data','date',t],
     f('omset_kotor','Omset kotor','rp'),f('pesanan_batal','Pesanan batal (Rp)','rp'),f('jumlah_order','Jumlah order','rp'),f('pengunjung','Pengunjung','rp'),f('biaya_iklan','Biaya iklan','rp'),
-    f('link_flash_sale','Link flash sale 1','url'),f('link_flash_sale_2','Link flash sale 2','url'),f('link_flash_sale_3','Link flash sale 3','url'),['link_video','Link video','url','',null,1],f('kendala','Kendala','area',1),f('butuh_bantuan','Butuh bantuan?','area',1),f('produk_habis','Produk habis','area',1)],kirimIsi,{toko_kode:k},konfirmasiLapor);
+    f('link_flash_sale','Link flash sale 1','url'),f('link_flash_sale_2','Link flash sale 2','url'),f('link_flash_sale_3','Link flash sale 3','url'),['link_video','Link video','url','',null,1],f('kendala','Kendala','area',1),f('butuh_bantuan','Butuh bantuan?','area',1),f('produk_habis','Produk habis','area',1)],kirimIsi,{toko_kode:k},v=>mode()==='video'||konfirmasiLapor(v));
   fm=$('#m form');
   fm.insertAdjacentHTML('afterbegin',`<div class="identitas penuh"><img class="gtoko" src="assets/images/stores/store-default.svg" alt="" onerror="this.onerror=null;this.src='assets/images/stores/store-placeholder.webp'"><div><small>TOKO YANG SEDANG DILAPORKAN</small><b>${esc(s.nama_toko)}</b><small>${esc(k)}</small></div><button type="button" id="gt">${ik('edit')} Ganti toko</button></div>`);
-  const ubah=e=>{if(e.target.name&&e.target.name!=='tanggal_data'){diubah=true;simpanDraft()}};
+  const ubah=e=>{if(e.target.name&&e.target.name!=='tanggal_data'){diubah=true;const ok=simpanDraft();atur(ok)}};
   fm.addEventListener('input',ubah);
   // tempel di kolom angka tidak memicu "input"
   fm.addEventListener('paste',e=>setTimeout(ubah,0,{target:e.target}));
   $('#gt').onclick=()=>pilihToko(fm.tanggal_data.value);
   susunForm(fm,s);
   const hariIni=s.hari_ini,video=(D.video||[]).filter(x=>x.toko_kode===k&&x.tanggal_data===hariIni);
-  fm.link_video.closest('fieldset').insertAdjacentHTML('beforeend',`<div class="penuh"><small>Video tercatat pada hari dikirim (${tg(hariIni)}), bukan mengikuti tanggal data.${video.length?' Sudah disetor hari ini: '+video.map((x,i)=>link(x.link,'Video '+(i+1))).join(' · '):''}</small><p><button type="button" id="kv">${ik('upload')} Kirim video saja</button></p></div>`);
-  $('#kv').onclick=async()=>{const i=fm.link_video;
-    if(!i.value||!i.checkValidity()){pesan('Isi link video yang benar dulu',1);return i.focus()}
-    try{await call('setorVideo',{toko_kode:k,link:i.value})}catch(e){return pesan(e.message,1)}
-    i.value='';simpanDraft();if(!Object.values(isian()).some(Boolean))hapusDraft(key);lapor(k,fm.tanggal_data.value)};
-  const tombolSimpan=fm.querySelector('button.p');tombolSimpan.textContent='Kirim laporan';
-  const aksiForm=document.createElement('div');aksiForm.className='bar penuh';tombolSimpan.before(aksiForm);
-  aksiForm.innerHTML='<button type="button" id="sd">Simpan draft</button>';aksiForm.prepend(tombolSimpan);
-  $('#sd').onclick=()=>simpanDraft()?pesan('Draft tersimpan di perangkat ini'):pesan('Draft tidak bisa disimpan di browser ini',1);
+  fm.link_video.closest('fieldset').insertAdjacentHTML('beforeend',`<div class="penuh"><small>Video tercatat pada hari dikirim (${tg(hariIni)}), bukan mengikuti tanggal data.${video.length?' Sudah disetor hari ini: '+video.map((x,i)=>link(x.link,'Video '+(i+1))).join(' · '):''}</small></div>`);
+  const tombol=fm.querySelector('button.p');
+  tombol.insertAdjacentHTML('afterend','<small class="penuh" id="ket" role="status"></small>');
+  const atur=(tersimpan=true)=>{const m=mode();
+    fm.noValidate=m==='video';tombol.disabled=m==='terkirim';
+    tombol.textContent=m==='video'?'Kirim video':m==='terkirim'?'Sudah terkirim':l.toko_kode&&fm.tanggal_data.value===t?'Kirim perubahan':'Kirim laporan';
+    $('#ket').textContent=!tersimpan?'Draft tidak bisa disimpan di browser ini. Jangan tutup halaman sebelum dikirim.'
+      :m==='video'&&berubah()?'Laporan belum lengkap, jadi yang dikirim hanya video. Isian lain tetap tersimpan sebagai draft.'
+      :m==='terkirim'?'Ubah isian atau tambahkan link video untuk mengirim lagi.':'Isian tersimpan otomatis sebagai draft. Bisa dilanjutkan nanti dari menu Laporan.'};
+  awal=bagianLaporan();
   const draft=bacaDraft(key);
   if(draft){
     Object.entries(draft.v).forEach(([n,v])=>{const i=fm.elements[n];if(i)i.value=i.dataset.rp===undefined?v:ribuan(v)});
     fm.querySelector('.identitas').insertAdjacentHTML('afterend',`<div class="info penuh">Draft yang belum dikirim dipulihkan. <button type="button" id="hd">Hapus draft</button></div>`);
     $('#hd').onclick=()=>{if(confirm('Hapus draft ini?')){hapusDraft(key);lapor(k,fm.tanggal_data.value)}};
   }
+  atur();
   let tanggal=t;
   fm.tanggal_data.onchange=e=>{
     const baru=e.target.value;if(!baru)return;
@@ -155,7 +178,7 @@ function lapor(k,t){
     if(!diubah){if(lewatBatas(k,baru)){e.target.value=tanggal;return popupLewat(k,baru)}return lapor(k,baru)}
     if(lewatBatas(k,baru)){e.target.value=tanggal;return popupLewat(k,baru)}
     if(bacaDraft(kunciDraft(k,baru))&&!confirm('Tanggal itu sudah punya draft. Ganti dengan isian sekarang?')){e.target.value=tanggal;return}
-    tanggal=baru;simpanDraft();
+    tanggal=baru;atur(simpanDraft());
   };
 }
 /* briefing toko yang sedang dilaporkan */
