@@ -2,10 +2,9 @@
 function snapshot(){
   const M=model(),{R,w,ym,ids}=M,T=KPI.tren(D.analitik,ids,ym,w),t=(judul,kolom,tipe,baris)=>({judul,kolom,tipe,baris});
   const tabel=[
-    t('Ringkasan',['Angka','Nilai'],['s','x'],[['Omzet All Brand (rekonsiliasi admin)',M.tertutup?R.omzet:null,'rp'],['Omzet JETE',R.jete,'rp'],['Omzet non-JETE',R.nonJete,'rp'],['Porsi JETE',R.porsiJete,'pc'],['Total order',R.order,'n'],['Pengunjung',R.pengunjung,'n'],['Biaya iklan',R.iklan,'rp'],['ROAS (minggu yang sudah direkonsiliasi)',R.roas,'x1']]),
-    w?t('Toko minggu '+w,['Toko','Admin','Input sales','Selisih','Capaian bulan','Sisa target','Target minggu depan'],['s','rp','rp','rp','pc','rp','rp'],R.toko.map(x=>{const m=x.minggu[w-1],s=KPI.setelahMinggu(D.analitik,x,ym,w);return [toko(x.k),m.admin,m.sales,m.selisih,s.persen,s.sisa,s.depan]}))
-     :t('Capaian per toko',['Toko','Target','Omzet','Target (%)','Sisa','Video','Flash sale'],['s','rp','rp','pc','rp','pc','pc'],R.toko.map(x=>[toko(x.k),x.target||null,x.omzet,x.persen,x.sisa,x.video.persen,x.flash.persen])),
-    t('Selisih dan kekurangan',['Toko','Selisih input','Kekurangan target'],['s','rp','rp'],R.toko.map(x=>[toko(x.k),x.selisih,x.kurang])),
+    t('Ringkasan',['Angka','Nilai'],['s','x'],[['Omzet All Brand',R.omzet,'rp'],['Omzet JETE',R.jete,'rp'],['Omzet non-JETE',R.nonJete,'rp'],['Porsi JETE',R.porsiJete,'pc'],['Total order',R.order,'n'],['Pengunjung',R.pengunjung,'n'],['Biaya iklan',R.iklan,'rp'],['ROAS',R.roas,'x1']]),
+    w?t('Toko minggu '+w,['Toko','Minggu ini','Capaian bulan','Sisa target','Lebih','Target minggu depan'],['s','rp','pc','rp','rp','rp'],R.toko.map(x=>{const s=KPI.setelahMinggu(D.analitik,x,ym,w);return [toko(x.k),x.minggu[w-1].capai,s.persen,s.sisa,s.lebih,s.depan]}))
+     :t('Capaian per toko',['Toko','Target','Pencapaian','Target (%)','Sisa target','Lebih','Video','Flash sale'],['s','rp','rp','pc','rp','rp','pc','pc'],R.toko.map(x=>[toko(x.k),x.target||null,x.omzet,x.persen,x.sisa,x.lebih,x.video.persen,x.flash.persen])),
     t('Tren harian (input sales)',['Tanggal','Omzet','Tanggal pembanding','Omzet pembanding'],['s','rp','s','rp'],T.a.map((x,i)=>[x.t,x.omzet,T.b[i]?.t??'',T.b[i]?.omzet??null])),
     ...(w?[]:[t('Omzet per minggu',['Minggu','Omzet bersih'],['s','rp'],R.perMinggu.map(m=>['Minggu '+m.w,m.omzet]))])];
   const grafik=[w?{judul:'Omzet bersih harian',jenis:'bar',label:R.perHari.map(h=>tgPendek(h.t)),seri:[['Omzet',R.perHari.map(h=>h.omzet||null)]]}
@@ -74,7 +73,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')akhiriPresentasi()});
 /* tautan lihat tanpa login (dikelola admin) */
 async function bagikan(){
   try{const r=await call('tautan',{});
-    dialog('Tautan lihat tanpa login',`<p>Isinya sama dengan dashboard. Siapa pun yang punya tautan bisa melihat omzet, target, selisih, dan kekurangan <b>semua toko</b>, tanpa bisa mengubah. Link video/flash sale, nama sales, dan kendala tidak ikut.</p>
+    dialog('Tautan lihat tanpa login',`<p>Isinya sama dengan dashboard. Siapa pun yang punya tautan bisa melihat omzet, target, pencapaian, dan sisa target <b>semua toko</b>, tanpa bisa mengubah. Link video/flash sale, nama sales, dan kendala tidak ikut.</p>
     <label>Keterangan<input id="tl" maxlength="60" placeholder="Untuk manajer"></label><label>Berlaku (hari, maks 90)<input id="th" type="number" value="30" min="1" max="90"></label>
     <p>${on(async()=>{try{const x=await call('tautan',{buat:{label:$('#tl').value,hari:$('#th').value}});const u=location.origin+location.pathname+'#lihat='+x.kunci;
       $('#hasil').innerHTML=`<label>Salin sekarang, hanya ditampilkan sekali<input readonly value="${esc(u)}" onfocus="this.select()"></label>`}catch(e){pesan(e.message,1)}},'Buat tautan','p')}</p><div id="hasil"></div>

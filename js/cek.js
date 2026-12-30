@@ -137,4 +137,4 @@ halaman.Link[1]=halamanCek;
 if(halaman.KPI){const perSales=halaman.KPI[1];halaman.KPI[1]=()=>{
   const pilih=`<div class="bar"><button type="button" data-km="toko" class="${kpiMode==='toko'?'p':''}">Per toko</button><button type="button" data-km="sales" class="${kpiMode==='sales'?'p':''}">Per sales</button></div>`;
   if(kpiMode==='sales')return pilih+perSales();
-  setTimeout(()=>muatCek(kpiToko));return `<h1>KPI toko</h1>${pilih}${kepalaBulan()}<div id="cek"><p>Memuat…</p></div>`}}
+  setTimeout(()=>muatCek(kpiToko));return `<h1>KPI toko</h1>${pilih}${kepalaBulan()}<div id="cek"><p>Memuat…</p></div>${selisihKpi()}`}}

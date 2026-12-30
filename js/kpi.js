@@ -1,5 +1,5 @@
 /* Satu-satunya sumber rumus dashboard, briefing, export, dan tautan lihat.
-   Target hanya memakai angka rekonsiliasi admin; input sales dipakai untuk pemantauan dan pembanding. */
+   Pencapaian per minggu: angka rekonsiliasi admin; bila belum diisi, input sales. */
 (function(g){
 const geser=(t,n)=>{const d=new Date(t+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const akhirBulan=ym=>geser(geser(ym+'-01',31).slice(0,7)+'-01',-1);
@@ -32,25 +32,23 @@ function toko(A,k,ym){
     const a=A.admin.find(x=>x.k===k&&x.bulan===ym&&x.periode==='M'+m.w),r=baris(A,k,m.dari,m.sampai),sales=jml(r,net);
     const admin=a?a.angka:null;
     const j=(A.jeteMinggu||[]).find(x=>x.k===k&&x.bulan===ym&&x.periode==='M'+m.w),jete=j?j.angka:null;
-    return {...m,admin,jete,sales,selisih:admin===null?null:admin-sales,hariKerja:kerja(A,k,m.dari,m.sampai).length,iklan:jml(r,l=>l.iklan)};
+    return {...m,admin,jete,sales,capai:admin!==null?admin:r.length?sales:null,selisih:admin===null?null:admin-sales,hariKerja:kerja(A,k,m.dari,m.sampai).length,iklan:jml(r,l=>l.iklan)};
   });
-  const tutup=mg.filter(m=>m.admin!==null),omzet=tutup.length?jml(tutup,m=>m.admin):null;
-  const hariBulan=kerja(A,k,awal,akhir).length,hariTutup=jml(tutup,m=>m.hariKerja);
-  const sisa=target?Math.max(0,target-(omzet||0)):null;
+  const tutup=mg.filter(m=>m.admin!==null),isi=mg.filter(m=>m.capai!==null),omzet=isi.length?jml(isi,m=>m.capai):null;
+    const sisa=target?Math.max(0,target-(omzet||0)):null;
   const sisaHari=A.hari>akhir?0:kerja(A,k,A.hari>awal?A.hari:awal,akhir).length;
-  return {k,target,targetJete,targetNon,...porsi(mg),minggu:mg,omzet,persen:target&&omzet!==null?omzet/target:null,sisa,sisaHari,
+  return {k,target,targetJete,targetNon,...porsi(mg),minggu:mg,omzet,persen:target?(omzet||0)/target:null,sisa,lebih:target?Math.max(0,(omzet||0)-target):0,sisaHari,
     perHari:sisa!==null&&sisaHari?Math.ceil(sisa/sisaHari):null,
-    kurang:target&&tutup.length?Math.max(0,Math.round(target/hariBulan*hariTutup-omzet)):null,
     selisih:tutup.length?jml(tutup,m=>m.selisih):null,
     tutup:tutup.map(m=>m.w),video:capaiKpi(A,k,A.video,ym),flash:capaiKpi(A,k,A.flash,ym)};
 }
 /* posisi setelah minggu ke-w, untuk laporan mingguan */
 function setelahMinggu(A,t,ym,w){
-  const sd=t.minggu.slice(0,w).filter(m=>m.admin!==null),omzet=jml(sd,m=>m.admin),m=t.minggu[w-1];
-  const sisa=t.target&&m.admin!==null?Math.max(0,t.target-omzet):null;
+  const sd=t.minggu.slice(0,w).filter(m=>m.capai!==null),omzet=jml(sd,m=>m.capai),m=t.minggu[w-1];
+  const sisa=t.target?Math.max(0,t.target-omzet):null;
   let depan=null;
   if(sisa!==null&&w<4){const x=t.minggu[w],h=kerja(A,t.k,x.dari,akhirBulan(ym)).length;depan=h?Math.ceil(sisa/h*x.hariKerja):null}
-  return {persen:t.target&&m.admin!==null?omzet/t.target:null,sisa,depan,lengkap:sd.length===w};
+  return {persen:t.target?omzet/t.target:null,sisa,lebih:t.target?Math.max(0,omzet-t.target):0,depan};
 }
 /* w kosong = sebulan, w 1-4 = satu minggu */
 function ringkas(A,ids,ym,w){
@@ -58,11 +56,12 @@ function ringkas(A,ids,ym,w){
   const dari=w?minggu(ym)[w-1].dari:ym+'-01',sampai=w?minggu(ym)[w-1].sampai:akhirBulan(ym);
   const r=A.laporan.filter(l=>ids.includes(l.k)&&l.t>=dari&&l.t<=sampai);
   const tutup=semua.flatMap(t=>t.minggu.filter(m=>(!w||m.w===w)&&m.admin!==null));
-  const omzet=tutup.length?jml(tutup,m=>m.admin):null,iklanTutup=jml(tutup,m=>m.iklan);
+  const isi=semua.flatMap(t=>t.minggu.filter(m=>(!w||m.w===w)&&m.capai!==null));
+  const omzet=isi.length?jml(isi,m=>m.capai):null,iklanTutup=jml(isi,m=>m.iklan);
   return {...porsi(tutup),target:jml(semua,t=>t.target),targetJete:jml(semua,t=>t.targetJete),targetNon:jml(semua,t=>t.targetNon),
     mingguTutup:tutup.length,toko:semua,dari,sampai,omzet,order:jml(r,l=>l.order),pengunjung:jml(r,l=>l.pengunjung),iklan:jml(r,l=>l.iklan),
     roas:omzet===null?null:bagi(omzet,iklanTutup),iklanTutup,
-    perMinggu:[1,2,3,4].map(n=>{const x=semua.map(t=>t.minggu[n-1]).filter(m=>m.admin!==null);return {w:n,omzet:x.length?jml(x,m=>m.admin):null,toko:x.length}}),
+    perMinggu:[1,2,3,4].map(n=>{const x=semua.map(t=>t.minggu[n-1]).filter(m=>m.capai!==null);return {w:n,omzet:x.length?jml(x,m=>m.capai):null,toko:x.length}}),
     perHari:hari(dari,sampai).map(h=>({t:h,omzet:jml(r.filter(l=>l.t===h),net)}))};
 }
 /* Tren input sales: periode terpilih dibanding periode sebelumnya.

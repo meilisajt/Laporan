@@ -127,8 +127,11 @@ function hitung(){
     minggu.forEach(m=>{const cari=a=>(a||[]).find(y=>y.k===k&&y.bulan===m.b&&y.periode==='M'+m.w),a=cari(A.admin),j=cari(A.jeteMinggu);
       if(a){x.all+=a.angka;x.isi++;x.iklanTutup+=total(inputSales([k],m.dari,m.sampai),l=>l.iklan)}
       if(a&&j){x.jete+=j.angka;x.dasar+=a.angka;x.lengkap++}});
+    const pakaiAdmin=minggu.filter(m=>(A.admin||[]).some(y=>y.k===k&&y.bulan===m.b&&y.periode==='M'+m.w));
+    const sisaSales=r.filter(l=>!pakaiAdmin.some(m=>l.t>=m.dari&&l.t<=m.sampai));
+    x.capai=x.all+total(sisaSales,omzetNet);x.ada=x.isi||r.length;
     return x});
-  const s=f=>total(baris,f),r=inputSales(ids,dari,sampai),isi=s(x=>x.isi),leng=s(x=>x.lengkap),dasar=s(x=>x.dasar),jete=s(x=>x.jete),all=s(x=>x.all),it=s(x=>x.iklanTutup);
+  const s=f=>total(baris,f),r=inputSales(ids,dari,sampai),isi=s(x=>x.isi),leng=s(x=>x.lengkap),dasar=s(x=>x.dasar),jete=s(x=>x.jete),all=s(x=>x.capai),it=total(r,l=>l.iklan);
   const roas=(o,i)=>i?(o/i).toLocaleString('id-ID',{maximumFractionDigits:1}):'-';
   const hari=KPI.hari(dari,sampai),harian=hari.map(t=>total(r.filter(l=>l.t===t),omzetNet)||null);
   return {dari,sampai,ids,minggu,baris,r,isi,leng,dasar,jete,all,it,roas,hari,harian};
@@ -136,14 +139,14 @@ function hitung(){
 function dashRentang(){
   const {dari,sampai,ids,minggu,baris,r,isi,leng,dasar,jete,all,it,roas,hari,harian}=hitung();
   setTimeout(()=>batang('gr',hari.map(tgPendek),harian,jt,false,i=>dialog('Input sales '+tg(hari[i]),tabelHarian(ids,hari[i],hari[i]))));
-  const kartu=[['Omzet All Brand',isi?jt(all):'-','Rekonsiliasi minggu utuh'],['Omzet JETE',leng?jt(jete):'-','Minggu yang lengkap'],['Omzet non-JETE',leng?jt(dasar-jete):'-','All Brand − JETE'],['Porsi JETE',dasar?pc(jete/dasar):'-','JETE ÷ All Brand'],
-    ['Total order',rb(total(r,l=>l.order)),'Input sales'],['Pengunjung',rb(total(r,l=>l.pengunjung)),'Input sales'],['Biaya iklan',jt(total(r,l=>l.iklan)),'Input sales'],['ROAS',roas(all,it),'All Brand ÷ iklan minggu direkonsiliasi']];
+  const kartu=[['Omzet All Brand',r.length||isi?jt(all):'-','Admin, sisanya input sales'],['Omzet JETE',leng?jt(jete):'-','Minggu yang lengkap'],['Omzet non-JETE',leng?jt(dasar-jete):'-','All Brand − JETE'],['Porsi JETE',dasar?pc(jete/dasar):'-','JETE ÷ All Brand'],
+    ['Total order',rb(total(r,l=>l.order)),'Input sales'],['Pengunjung',rb(total(r,l=>l.pengunjung)),'Input sales'],['Biaya iklan',jt(total(r,l=>l.iklan)),'Input sales'],['ROAS',roas(all,it),'All Brand ÷ biaya iklan']];
   return `<h1>Laporan Rentang Tanggal</h1><small>${tg(dari)} sampai ${tg(sampai)}</small>
   ${barisFilter()}${tombolLaporan()}
   <div class="g" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">${kartu.map(([l,v,k])=>`<div class="c angka" title="${k}"><small>${l}</small><b>${v}</b><small>${k}</small></div>`).join('')}</div>
-  <p class="catatan">All Brand dan JETE diisi per minggu, jadi hanya minggu yang <b>seluruh tanggalnya</b> ada di rentang yang dihitung (${minggu.length} minggu). Order, pengunjung, dan iklan dihitung tepat sesuai tanggal.</p>
+  <p class="catatan">Angka admin dipakai untuk minggu yang <b>seluruh tanggalnya</b> ada di rentang; selebihnya memakai input sales. JETE hanya dari minggu utuh (${minggu.length} minggu). Order, pengunjung, dan iklan dihitung tepat sesuai tanggal.</p>
   <div class="c"><h2>Omzet bersih harian <small>(input sales)</small></h2><div class="ch"><canvas id="gr"></canvas></div></div>
-  <h2 class="seksi">Per toko</h2><div class="c">${tbl(['Toko','All Brand','JETE','Input sales','Order','Pengunjung','Biaya iklan','ROAS'],baris.map(x=>[esc(toko(x.k)),x.isi?rp(x.all):'-',x.lengkap?rp(x.jete):'-',rp(total(x.r,omzetNet)),rb(total(x.r,l=>l.order)),rb(total(x.r,l=>l.pengunjung)),rp(total(x.r,l=>l.iklan)),roas(x.all,x.iklanTutup)]))}</div>`;
+  <h2 class="seksi">Per toko</h2><div class="c">${tbl(['Toko','All Brand','JETE','Input sales','Order','Pengunjung','Biaya iklan','ROAS'],baris.map(x=>[esc(toko(x.k)),x.ada?rp(x.capai):'-',x.lengkap?rp(x.jete):'-',rp(total(x.r,omzetNet)),rb(total(x.r,l=>l.order)),rb(total(x.r,l=>l.pengunjung)),rp(total(x.r,l=>l.iklan)),roas(x.capai,total(x.r,l=>l.iklan))]))}</div>`;
 }
 halaman.Dashboard[1]=()=>mode==='rentang'?dashRentang():dashboard().replace(/<div class="bar saring">[\s\S]*?<\/div>/,barisFilter);
 const snapAsli=snapshot;
@@ -152,8 +155,8 @@ snapshot=function(){
   const h=hitung(),t=(judul,kolom,tipe,baris)=>({judul,kolom,tipe,baris}),jml_=f=>total(h.r,f);
   return {judul:'Laporan Rentang Tanggal',periode:tg(h.dari)+' sampai '+tg(h.sampai),filter:'Toko: '+(h.ids.length===1?toko(h.ids[0]):'semua'),dibuat:new Date().toLocaleString('id-ID'),nama:'Laporan_'+h.dari+'_'+h.sampai,
     grafik:[{judul:'Omzet bersih harian (input sales)',jenis:'bar',label:h.hari.map(tgPendek),seri:[['Omzet',h.harian]]}],
-    tabel:[t('Ringkasan',['Angka','Nilai'],['s','x'],[['Omzet All Brand',h.isi?h.all:null,'rp'],['Omzet JETE',h.leng?h.jete:null,'rp'],['Omzet non-JETE',h.leng?h.dasar-h.jete:null,'rp'],['Porsi JETE',h.dasar?h.jete/h.dasar:null,'pc'],['Total order',jml_(l=>l.order),'n'],['Pengunjung',jml_(l=>l.pengunjung),'n'],['Biaya iklan',jml_(l=>l.iklan),'rp'],['ROAS',h.it?h.all/h.it:null,'x1']]),
-      t('Per toko',['Toko','All Brand','JETE','Input sales','Order','Pengunjung','Biaya iklan'],['s','rp','rp','rp','n','n','rp'],h.baris.map(x=>[toko(x.k),x.isi?x.all:null,x.lengkap?x.jete:null,total(x.r,omzetNet),total(x.r,l=>l.order),total(x.r,l=>l.pengunjung),total(x.r,l=>l.iklan)]))]};
+    tabel:[t('Ringkasan',['Angka','Nilai'],['s','x'],[['Omzet All Brand',h.r.length||h.isi?h.all:null,'rp'],['Omzet JETE',h.leng?h.jete:null,'rp'],['Omzet non-JETE',h.leng?h.dasar-h.jete:null,'rp'],['Porsi JETE',h.dasar?h.jete/h.dasar:null,'pc'],['Total order',jml_(l=>l.order),'n'],['Pengunjung',jml_(l=>l.pengunjung),'n'],['Biaya iklan',jml_(l=>l.iklan),'rp'],['ROAS',h.it?h.all/h.it:null,'x1']]),
+      t('Per toko',['Toko','All Brand','JETE','Input sales','Order','Pengunjung','Biaya iklan'],['s','rp','rp','rp','n','n','rp'],h.baris.map(x=>[toko(x.k),x.ada?x.capai:null,x.lengkap?x.jete:null,total(x.r,omzetNet),total(x.r,l=>l.order),total(x.r,l=>l.pengunjung),total(x.r,l=>l.iklan)]))]};
 };
 
 /* klik di luar popup = tertutup (dialog rincian dan menu Lainnya) */
