@@ -7,7 +7,7 @@ const gelap=()=>akar.dataset.theme==='dark';
 const tombol=(k,ikon,label)=>`<button type="button" data-s="${k}"><i class="fa-solid fa-${ikon}" aria-hidden="true"></i> ${label}</button>`;
 function gambar(){
   kotak.innerHTML=`<button type="button" class="roda" data-s="buka" aria-label="Pengaturan" aria-expanded="${buka}"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>${buka?`<div class="panel"><div class="saya"><img src="assets/images/profile/avatar-default.webp" alt="" onerror="this.onerror=null;this.src='assets/images/profile/avatar-placeholder.svg'"><span><b>${esc(D.user.nama||D.user.username||'')}</b><small>${esc(D.user.role||'')}</small></span></div>
-  ${admin()?tombol('log','clock-rotate-left','Log'):''}${tombol('tema',gelap()?'sun':'moon',gelap()?'Mode terang':'Mode gelap')}${tombol('sandi','key','Password')}${tombol('keluar','right-from-bracket','Keluar')}</div>`:''}`;
+  ${admin()?tombol('log','clock-rotate-left','Log'):''}${tombol('tema',gelap()?'sun':'moon',gelap()?'Mode terang':'Mode gelap')}${tombol('sandi','key','Password')}${terpasang()?'':tombol('pasang','download','Install aplikasi')}${tombol('keluar','right-from-bracket','Keluar')}</div>`:''}`;
 }
 const aksiSet={
   log(){tab='Log';render()},
@@ -35,6 +35,7 @@ const aksiSet={
     t.finished.finally(()=>akar.classList.remove('ganti-tema'));
   },
   sandi(){form('Ganti password',[['lama','Password lama','password'],['baru','Password baru (min. 8)','password']],'gantiPassword')},
+  pasang(){pasang()},
   async keluar(){try{await call('logout')}catch(e){}keluar()}
 };
 kotak.onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;buka=k==='buka'&&!buka;if(k!=='buka')aksiSet[k](b);gambar()};
