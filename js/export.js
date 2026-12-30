@@ -81,7 +81,7 @@ async function bagikan(){
     ${tbl(['Keterangan','Berlaku sampai',''],r.daftar.map(x=>[esc(x.label),tg(x.sampai),on(async()=>{await call('tautan',{cabut:x.id});$('#d').close();bagikan()},'Cabut')]))}`);
   }catch(e){pesan(e.message,1)}
 }
-const tombolLaporan=()=>`<div class="bar saring">${on(presentasi,'<i class="fa-solid fa-display"></i> Presentasi')}${on(()=>print(),'<i class="fa-solid fa-print"></i> Cetak')}${['PDF','Excel','CSV'].map(j=>on(()=>ekspor(j),'Export '+j)).join('')}${D.user&&admin()?on(bagikan,'<i class="fa-solid fa-link"></i> Bagikan'):''}</div>`;
+const tombolLaporan=()=>`<div class="bar saring">${ik('filter')}${on(presentasi,'<i class="fa-solid fa-display"></i> Presentasi')}${on(()=>print(),'<i class="fa-solid fa-print"></i> Cetak')}${['PDF','Excel','CSV'].map(j=>on(()=>ekspor(j),ik('download')+' Export '+j)).join('')}${D.user&&admin()?on(bagikan,'<i class="fa-solid fa-link"></i> Bagikan'):''}</div>`;
 /* halaman publik: hanya membaca. Memakai dashboard() yang sama dengan halaman login */
 function gambarPublik(){
   aksi=[];grafik.forEach(g=>g.destroy());grafik=[];

@@ -4,7 +4,7 @@ const rb=n=>n===null||n===''||n===undefined?'-':Number(n).toLocaleString('id-ID'
 const BL='Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ');
 const tg=s=>{const[y,m,d]=s.split('-');return +d+' '+BL[m-1]+' '+y};
 const on=(f,label,cls='')=>`<button class="${cls}" data-a="${aksi.push(f)-1}">${label}</button>`;
-const tbl=(h,r)=>r.length?`<div class="w"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`:'<p><small>Belum ada data.</small></p>';
+const tbl=(h,r)=>r.length?`<div class="w"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`:'<il-state nama="no-data"></il-state><p class="kosong">Belum ada data.</p>';
 const toko=k=>(D.toko.find(t=>t.toko_kode===k)||{nama_toko:k}).nama_toko;
 const link=(u,l)=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`:'-';
 const admin=()=>!!D.user&&D.user.role!=='SALES';
@@ -24,11 +24,11 @@ async function call(a,data={}){
 }
 async function muat(){
   try{D=await call('data',{bulan,...rentang});bulan=D.bulan;render()}
-  catch(e){if(!token)return;if(D)pesan(e.message,1);else $('#m').innerHTML=`<p>${esc(e.message)}</p><button onclick="muat()">Coba lagi</button>`}
+  catch(e){if(!token)return;if(D)pesan(e.message,1);else $('#m').innerHTML=`<il-state nama="error-state"></il-state><p class="kosong">${esc(e.message)}</p><button onclick="muat()">Coba lagi</button>`}
 }
 function keluar(){token=null;D=null;sessionStorage.clear();$('#d').close();$('#h').hidden=true;login()}
 function login(){
-  $('#m').innerHTML=`<form id="f" style="max-width:340px;margin:10vh auto"><h2>Laporan Sales Doran</h2>
+  $('#m').innerHTML=`<form id="f" style="max-width:340px;margin:10vh auto"><img class="logomasuk" src="assets/brand/logo-${document.documentElement.dataset.theme==='dark'?'dark':'light'}.svg" alt="" width="200"><h2>Laporan Sales Doran</h2>
   ${api?'':'<label>URL API (/exec)<input name="api" type="url" required></label>'}
   <label>Username<input name="u" autocomplete="username" required></label><label>Password<input name="p" type="password" autocomplete="current-password" required></label><button class="p">Masuk</button><p id="e"></p></form>`;
   $('#f').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));
@@ -40,7 +40,7 @@ function login(){
 /* isian: [nama, label, jenis, nilai, opsi/pilihan, boleh kosong] */
 const ribuan=s=>{const m=String(s).trim().startsWith('-')?'-':'',n=String(s).replace(/\D/g,'');return n?m+Number(n).toLocaleString('id-ID'):m};
 function form(judul,isian,a,tetap={},konfirmasi){
-  $('#m').innerHTML=`<div class="c isian"><button type="button" id="batal">← Kembali</button><form><h1>${judul}</h1>${isian.map(([n,l,j='text',v='',o,opt])=>`<label class="${j==='area'?'penuh':''}">${l}${
+  $('#m').innerHTML=`<div class="c isian"><button type="button" id="batal">${ik('arrow-left')} Kembali</button><form><h1>${judul}</h1>${isian.map(([n,l,j='text',v='',o,opt])=>`<label class="${j==='area'?'penuh':''}">${l}${
     j==='select'?`<select name="${n}">${o.map(([k,t])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(t)}</option>`).join('')}</select>`
     :j==='area'?`<textarea name="${n}">${esc(v)}</textarea>`
     :`<input name="${n}" ${j==='rp'?`inputmode="numeric" data-rp value="${v===''?'':ribuan(v)}"`:`type="${j}" value="${esc(v)}"`} ${opt?'':'required'}>`}</label>`).join('')}
@@ -50,7 +50,7 @@ function form(judul,isian,a,tetap={},konfirmasi){
   $('#m form').onsubmit=async e=>{e.preventDefault();const v={...tetap,...Object.fromEntries(new FormData(e.target))};
     if(v.setuju)v.setuju=v.setuju==='ya';
     if(konfirmasi&&!await konfirmasi(v))return;
-    try{await call(a,v);if(a==='gantiPassword')keluar();else render()}catch(x){if($('#x'))$('#x').textContent=x.message;e.target.dispatchEvent(new CustomEvent('galat',{detail:x.message}))}};
+    try{await call(a,v);if(konfirmasi)setTimeout(berhasil);if(a==='gantiPassword')keluar();else render()}catch(x){if($('#x'))$('#x').textContent=x.message;e.target.dispatchEvent(new CustomEvent('galat',{detail:x.message}))}};
 }
 document.addEventListener('input',e=>{if(e.target.dataset.rp!==undefined)e.target.value=ribuan(e.target.value)});
 document.addEventListener('paste',e=>{if(e.target.dataset.rp===undefined)return;e.preventDefault();
@@ -58,6 +58,7 @@ document.addEventListener('paste',e=>{if(e.target.dataset.rp===undefined)return;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)aksi[b.dataset.a]()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('td[data-a],div[data-a]'))aksi[e.target.dataset.a]()});
 const opsiToko=()=>D.toko.map(t=>[t.toko_kode,t.nama_toko]);
+const ik=n=>`<i class="ai ai-${n}" aria-hidden="true"></i>`;
 const svg=d=>`<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IK={toko:svg('<path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6"/>'),cek:svg('<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'),belum:svg('<circle cx="12" cy="12" r="9"/>')};
 /* true/false dari data yang sudah dimuat; null bila tanggalnya di luar data (status tidak ditampilkan) */
@@ -68,9 +69,9 @@ function sudahLapor(k,t){
 }
 function pilihToko(t){
   const hari=D.toko[0]?.hari_ini;t=t||hari;
-  $('#m').innerHTML=`<div class="isian pilih"><button type="button" id="batal">← Kembali</button><h1>Pilih toko yang akan dilaporkan</h1>
+  $('#m').innerHTML=`<div class="isian pilih"><button type="button" id="batal">${ik('arrow-left')} Kembali</button><h1>Pilih toko yang akan dilaporkan</h1>
   <label class="tglp">Tanggal data<input type="date" id="tp" value="${t}" max="${hari}"></label>
-  <div class="kartu">${D.toko.map(x=>{const s=sudahLapor(x.toko_kode,t);return `<button type="button" class="toko" data-k="${esc(x.toko_kode)}">${IK.toko}<span><b>${esc(x.nama_toko)}</b><small>${esc(x.toko_kode)}</small>${s===null?'':`<span class="status ${s?'ok':''}">${s?IK.cek+'Sudah dilaporkan':IK.belum+'Belum dilaporkan'}</span>`}</span></button>`}).join('')||'<p>Belum ada toko yang ditugaskan. Hubungi admin.</p>'}</div></div>`;
+  <div class="kartu">${D.toko.map(x=>{const s=sudahLapor(x.toko_kode,t);return `<button type="button" class="toko" data-k="${esc(x.toko_kode)}"><img class="gtoko" src="assets/images/stores/store-default.svg" alt="" onerror="this.onerror=null;this.src='assets/images/stores/store-placeholder.webp'"><span><b>${esc(x.nama_toko)}</b><small>${esc(x.toko_kode)}${x.zona_waktu?' · '+ik('map-pin')+esc(x.zona_waktu):''}</small>${s===null?'':`<span class="status ${s?'ok':''}">${s?ik('check-circle')+'Sudah dilaporkan':ik('alert-circle')+'Belum dilaporkan'}</span>`}</span></button>`}).join('')||'<div><il-state nama="empty-reports"></il-state><p>Belum ada toko yang ditugaskan. Hubungi admin.</p></div>'}</div></div>`;
   scrollTo(0,0);
   $('#batal').onclick=()=>render();
   $('#tp').onchange=e=>{if(e.target.value)pilihToko(e.target.value)};
@@ -89,6 +90,11 @@ function konfirmasiLapor(v){
   d.returnValue='';d.showModal();
   return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue==='ya'),{once:true}));
 }
+function berhasil(){
+  const d=$('#d');
+  d.innerHTML=`<form method="dialog"><il-state nama="success-state"></il-state><h2 class="kosong">Laporan tersimpan</h2><button class="p">Selesai</button></form>`;
+  if(!d.open)d.showModal();
+}
 function lapor(k,t){
   const s=D.toko.find(x=>x.toko_kode===k);
   if(!s)return pilihToko(t);
@@ -98,7 +104,7 @@ function lapor(k,t){
     f('omset_kotor','Omset kotor','rp'),f('pesanan_batal','Pesanan batal (Rp)','rp'),f('jumlah_order','Jumlah order','rp'),f('pengunjung','Pengunjung','rp'),f('biaya_iklan','Biaya iklan','rp'),
     f('link_flash_sale','Link flash sale 1','url'),f('link_flash_sale_2','Link flash sale 2','url'),f('link_flash_sale_3','Link flash sale 3','url'),f('kendala','Kendala','area',1),f('butuh_bantuan','Butuh bantuan?','area',1),f('produk_habis','Produk habis','area',1)],'kirimLaporan',{toko_kode:k},konfirmasiLapor);
   const fm=$('#m form');let diubah=false;
-  fm.insertAdjacentHTML('afterbegin',`<div class="identitas penuh">${IK.toko}<div><small>TOKO YANG SEDANG DILAPORKAN</small><b>${esc(s.nama_toko)}</b><small>${esc(k)}</small></div><button type="button" id="gt">Ganti toko</button></div>`);
+  fm.insertAdjacentHTML('afterbegin',`<div class="identitas penuh"><img class="gtoko" src="assets/images/stores/store-default.svg" alt="" onerror="this.onerror=null;this.src='assets/images/stores/store-placeholder.webp'"><div><small>TOKO YANG SEDANG DILAPORKAN</small><b>${esc(s.nama_toko)}</b><small>${esc(k)}</small></div><button type="button" id="gt">${ik('edit')} Ganti toko</button></div>`);
   fm.addEventListener('input',e=>{if(e.target.name!=='tanggal_data')diubah=true});
   $('#gt').onclick=()=>{if(!diubah||confirm(`Isian untuk ${s.nama_toko} belum disimpan dan akan dibuang. Ganti toko?`))pilihToko(fm.tanggal_data.value)};
   susunForm(fm,s);
@@ -137,8 +143,8 @@ function panelLapor(s){
     .sort((a,b)=>b.tanggal_data.localeCompare(a.tanggal_data)).slice(0,5);
   return `<aside aria-label="Informasi pendukung">${st.includes(null)?'':bagian('Progres laporan hari ini',`<p><b>${st.filter(Boolean).length} dari ${st.length}</b> toko sudah dilaporkan</p>`)}
   ${sales.length?bagian('Sales toko ini',`<p>${sales.map(esc).join(', ')}</p>`):''}
-  ${bagian('Riwayat laporan terakhir',riwayat.length?`<ul>${riwayat.map(l=>`<li><span>${tg(l.tanggal_data)}</span><b>Rp ${ribuan(Number(l.omset_kotor)-Number(l.pesanan_batal))}</b></li>`).join('')}</ul><small>Omset bersih, dari periode yang sedang dimuat.</small>`:'<p>Belum ada laporan pada periode yang dimuat.</p>')}
-  ${bagian('Panduan pengisian','<ul class="tips"><li>Pesanan batal tidak boleh melebihi omset kotor.</li><li>Jumlah order tidak boleh melebihi pengunjung.</li><li>Link flash sale harus berbeda dan belum pernah dipakai di toko atau tanggal lain.</li><li>Video disetor lewat menu Setor Video.</li></ul>')}</aside>`;
+  ${bagian('Riwayat laporan terakhir',riwayat.length?`<ul>${riwayat.map(l=>`<li><span>${tg(l.tanggal_data)}</span><b>Rp ${ribuan(Number(l.omset_kotor)-Number(l.pesanan_batal))}</b></li>`).join('')}</ul><small>Omset bersih, dari periode yang sedang dimuat.</small>`:'<il-state nama="empty-reports"></il-state><p>Belum ada laporan pada periode yang dimuat.</p>')}
+  ${bagian(ik('info')+'Panduan pengisian','<ul class="tips"><li>Pesanan batal tidak boleh melebihi omset kotor.</li><li>Jumlah order tidak boleh melebihi pengunjung.</li><li>Link flash sale harus berbeda dan belum pernah dipakai di toko atau tanggal lain.</li><li>Video disetor lewat menu Setor Video.</li></ul>')}</aside>`;
 }
 function susulan(b){
   const ok=D.pengajuan.some(p=>p.status==='DISETUJUI'&&p.toko_kode===b.toko_kode&&p.tanggal_data===b.tanggal&&p.pemohon===D.user.username);

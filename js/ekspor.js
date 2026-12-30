@@ -101,5 +101,5 @@ async function presentasi(cetak){
 }
 function menuEkspor(){
   const S=snapshot(),jalan=f=>()=>{$('#d').close();f()};
-  dialog('Ekspor',`<p>${tg(S.dari)} sampai ${tg(S.sampai)}.<br>${esc(S.filter)}</p><p>${on(jalan(()=>presentasi(true)),'PDF (laporan visual)','p')} ${on(jalan(eksporExcel),'Excel')} ${on(jalan(eksporCSV),'CSV (data saja)')}</p>`);
+  dialog('Ekspor',`<p>${tg(S.dari)} sampai ${tg(S.sampai)}.<br>${esc(S.filter)}</p><p>${on(jalan(()=>presentasi(true)),'PDF (laporan visual)','p')} ${on(jalan(eksporExcel),ik('download')+' Excel')} ${on(jalan(eksporCSV),'CSV (data saja)')}</p>`);
 }

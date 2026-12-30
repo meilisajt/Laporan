@@ -36,7 +36,7 @@ const labelBatang={id:'label',afterDatasetsDraw(c){
 function tanpaGrafik(id,ada){
   const c=$('#'+id);if(!c)return true;
   const p=typeof Chart==='undefined'?'Grafik tidak bisa dimuat. Periksa koneksi lalu muat ulang halaman.':ada?'':'Belum ada data untuk periode ini.';
-  if(p)c.outerHTML=`<p class="kosong">${p}</p>`;else Chart.defaults.font.family='Inter,system-ui,sans-serif';
+  if(p)c.outerHTML=`<div class="kosong"><il-state nama="${typeof Chart==='undefined'?'error-state':'no-data'}"></il-state><p>${p}</p></div>`;else Chart.defaults.font.family='Inter,system-ui,sans-serif';
   return !!p;
 }
 const warnaTema=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -153,7 +153,7 @@ function dashboard(){
   const tren=`<h2 class="seksi">Tren laporan sales harian</h2>
   <div class="g">${angka('Periode ini',jt(T.total),`<small>${T.n} hari pertama, ${rentangTeks(T.a)}</small>`,()=>dialog('Input sales periode ini',tabelHarian(ids,T.kini.dari,T.kini.sampai)))}
   ${angka('Periode sebelumnya',T.totalLalu===null?'-':jt(T.totalLalu),`<small>${T.totalLalu===null?'Pembanding belum tersedia':T.n+' hari pertama, '+rentangTeks(T.b)}</small>`,()=>dialog('Input sales periode sebelumnya',tabelHarian(ids,T.dulu.dari,T.dulu.sampai)))}
-  ${angka('Perubahan',T.tumbuh===null?'-':`<span class="${T.tumbuh<0?'beda':'ok'}">${T.tumbuh<0?'▼':'▲'} ${pc(Math.abs(T.tumbuh))}</span>`,'<small>Dibanding sama panjang, sampai kemarin</small>',()=>dialog('Perbandingan per hari',tbl(['Tanggal','Omzet','Pembanding','Omzet lalu','Selisih'],T.a.slice(0,T.n).map((x,i)=>[tg(x.t),rp(x.omzet),tg(T.b[i].t),rp(T.b[i].omzet),rp(x.omzet-T.b[i].omzet)]))))}</div>
+  ${angka('Perubahan',T.tumbuh===null?'-':`<span class="${T.tumbuh<0?'beda':'ok'}">${T.tumbuh<0?ik('trending-down'):ik('trending-up')} ${pc(Math.abs(T.tumbuh))}</span>`,'<small>Dibanding sama panjang, sampai kemarin</small>',()=>dialog('Perbandingan per hari',tbl(['Tanggal','Omzet','Pembanding','Omzet lalu','Selisih'],T.a.slice(0,T.n).map((x,i)=>[tg(x.t),rp(x.omzet),tg(T.b[i].t),rp(T.b[i].omzet),rp(x.omzet-T.b[i].omzet)]))))}</div>
   <div class="c"><h2>Periode ini (merah) dan sebelumnya (abu-abu) <small>dari input sales</small></h2><div class="ch"><canvas id="g2"></canvas></div></div>`;
   const tombol=(v,l)=>on(()=>{mode=v;render()},l,mode===v?'on':'');
   return `<h1>${M.judul}</h1><small>${esc(saring.toko&&ids.length===1?toko(ids[0]):'Semua toko')} · ${M.periode}${D.user?'':' · hanya lihat'}</small>
