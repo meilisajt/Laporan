@@ -224,17 +224,6 @@ label:has(>[name=produk_habis])::before{content:'';margin-right:6px;-webkit-mask
 .kal .cp{font-size:11px;padding:1px 3px}@media(max-width:600px){.kal .cp{font-size:9px}}
 .tglk{min-height:32px;min-width:32px;padding:2px;margin:1px}
 /* cek link harian */
-.ck-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
-.ck-stat{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.ck-stat>span{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;font-size:18px;color:#fff}
-.ck-stat.biru>span{background:#2563eb}.ck-stat.hijau>span{background:#168653}.ck-stat.merah>span{background:#bf2025}.ck-stat.kuning>span{background:#b7720f}
-.ck-stat b{display:block;font-size:24px;line-height:1.1}.ck-stat small{color:var(--mut)}
-.ck-kartu{padding:14px}
-.ck-alat{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
-.ck-alat input[type=search]{margin-left:auto;width:200px;min-height:40px}
-.ck-seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;background:var(--bg);border-radius:12px}
-.ck-seg button{border:0;background:transparent;min-height:36px;padding:6px 14px}
-.ck-seg button.aktif{background:var(--red);color:#fff;font-weight:600}
 .ck-wrap{overflow-x:auto}
 .ck-tabel{width:100%;border-collapse:collapse}
 .ck-tabel th,.ck-tabel td{padding:5px 4px;text-align:center;vertical-align:middle;border-bottom:1px solid var(--line)}
@@ -273,4 +262,10 @@ button.ck-pil:hover{filter:brightness(.94);box-shadow:0 0 0 2px var(--focus)}
 .ck-link a span{flex:1;min-width:0}.ck-link a small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ck-link .kosong-link{margin:8px 0 0;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font-size:13px;color:var(--mut)}
 .ck-link .ditolak{margin:8px 0 0;font-size:13px;color:var(--red)}
-@media(max-width:600px){.ck-alat input[type=search],.ck-alat select{margin-left:0;width:100%}.ck-kal{gap:3px}.ck-hari{min-height:64px;padding:4px}.ck-hari small,.ck-chip{display:none}.ck-hari.libur small{display:none}}
+@media(max-width:600px){.ck-kal{gap:3px}.ck-hari{min-height:64px;padding:4px}.ck-hari small,.ck-chip{display:none}.ck-hari.libur small{display:none}}
+.ck-angka{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:14px 0}
+[data-theme=dark] .ck-pil.ok{background:#17352a;color:#7fd6a8}
+[data-theme=dark] .ck-pil.kurang{background:#3a2e16;color:#f0c370}
+[data-theme=dark] .ck-pil.x0{background:#3d2024;color:#ff9a9e}
+[data-theme=dark] .ck-pil.proses{background:#1c2c45;color:#9cc2ff}
+[data-theme=dark] .ck-hari.libur,[data-theme=dark] .ck-hari.libur small{background:#8f2b30;border-color:#8f2b30;color:#fff}
