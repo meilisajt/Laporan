@@ -32,7 +32,7 @@ const PETUNJUK_LIBUR=`<div class="info"><b>Petunjuk</b><ul>
 <li>Isi tanggal ketika sales memang tidak wajib lapor. Pilih <b>Semua toko</b> atau satu toko.</li>
 <li><b>Kalau diisi:</b> hari itu tidak dihitung "Belum lapor", tidak mengurangi batas waktu isi susulan, dan tidak ikut pembagian target harian. Sales tetap bisa mengisi laporan.</li>
 <li><b>Hari Minggu</b> otomatis bukan hari kerja (tidak perlu diisi).</li>
-<li><b>Kalau tidak diisi:</b> hari itu (Senin sampai Sabtu, termasuk tanggal merah) dianggap hari kerja. Toko tanpa laporan tercatat "Belum lapor" dan target tetap dibagi ke hari itu.</li>
+<li><b>Kalau tidak diisi:</b> hari itu (termasuk hari Minggu dan tanggal merah) dianggap hari kerja. Toko tanpa laporan tercatat "Belum lapor" dan target tetap dibagi ke hari itu.</li>
 <li><b>Rencana ke depan:</b> tanggal berapa pun bisa diisi, tanpa batas. Disarankan diisi sebelum bulan berjalan.</li>
 <li><b>Tanggal yang sudah lewat</b> juga bisa diisi atau dihapus, tetapi angka capaian dan kepatuhan bulan itu akan berubah.</li>
 </ul></div>`;
@@ -169,7 +169,7 @@ function kalender(){
     if(p?.status==='MENUNGGU')[c,l,f]=['tunggu','Menunggu admin',()=>ubahAjuan(p)];
     else if(p?.status==='DISETUJUI'&&!p.terisi)[c,l,f]=['setuju','Disetujui, isi sekarang',()=>lapor(k,t)];
     else if(p?.status==='DITOLAK'&&!isi)[c,l]=['tolak','Ditolak'];
-    if((new Date(t+'T00:00:00Z').getUTCDay()===0||D.libur.some(x=>x.tanggal===t&&(x.toko_kode==='SEMUA'||x.toko_kode===k)))&&!isi)[c,l]=['libur','Libur'];
+    if((D.libur.some(x=>x.tanggal===t&&(x.toko_kode==='SEMUA'||x.toko_kode===k)))&&!isi)[c,l]=['libur','Libur'];
     return t>hari?`<div class="tgl">${i+1}</div>`:`<button class="tgl ${c}" data-a="${aksi.push(f)-1}"><b>${i+1}</b><small>${l}</small></button>`}).join('');
   return `<div class="bar"><select id="tk">${opsiToko().map(([v,l])=>`<option value="${v}" ${v===k?'selected':''}>${esc(l)}</option>`).join('')}</select><input type="month" id="bl" value="${D.bulan}"></div><div class="kal">${sel}</div>`;
 }
@@ -184,12 +184,6 @@ function halamanAjuan(){
 /* cek pengajuan baru tiap 2 menit tanpa mengganggu isian */
 setInterval(async()=>{if(!token||!D)return;try{const r=await(await fetch(api,{method:'POST',body:JSON.stringify({aksi:'data',token,data:{bulan,...rentang}})})).json();
   if(!r.ok)return;D.pengajuan=r.data.pengajuan;const n=perluTindakan(),b=$('#nb');if(b){b.textContent=n;b.hidden=!n}}catch(e){}},120000);
-function halamanLink(){
-  const atas=kinerja('Video dan flash sale',()=>{const t=K.flatMap(p=>p.ditolak.map(x=>({...x,n:p.username})));
-    return panel('Peringatan link dipakai ulang',t.length?tbl(['Sales','Dicoba untuk','Sudah dipakai di','Link'],t.map(x=>[esc(namaUser(x.n)),esc(toko(x.toko_kode))+'<br>'+tg(x.tanggal),esc(toko(x.toko_lama))+'<br>'+tg(x.tanggal_lama),link(x.link,x.jenis==='VIDEO'?'Video':'Flash sale')])):'<p><small>Tidak ada percobaan memakai link lama bulan ini.</small></p>')
-    +'<h2 class="seksi">Unggah ulang</h2>'+(K.some(p=>p.ulang.length)?panel('Klik angka untuk melihat tanggalnya',tbl(['Sales','Jumlah'],K.filter(p=>p.ulang.length).map(p=>[esc(namaUser(p.username)),rinciK(p,'ulang','Unggah ulang')]))):'<div class="c"><small>Tidak ada unggah ulang bulan ini.</small></div>')});
-  return atas;
-}
 const flashLink=l=>[l.link_flash_sale,l.link_flash_sale_2,l.link_flash_sale_3].filter(Boolean);
 const deret=(a,label)=>a.map((u,i)=>link(u,label+' '+(i+1))).join(' · ')||'-';
 function setorVideo(){
@@ -207,7 +201,7 @@ const halaman={
   'Setor Video':['video',setorVideo],
   Laporan:['report',()=>`<h1>Laporan saya</h1><p>${on(()=>lapor('',D.toko[0]?.hari_ini),'Isi laporan','p')}</p><div class="c">${tbl(['Tanggal','Toko','Omzet kotor','Flash sale','Diinput',''],[...D.laporan].reverse().map(l=>[tg(l.tanggal_data),esc(toko(l.toko_kode)),rb(l.omset_kotor),deret(flashLink(l),'Flash'),esc(l.diinput_oleh+', '+l.waktu_input),on(()=>lapor(l.toko_kode,l.tanggal_data),'Ubah')]))}</div>`],
   Pengajuan:['inbox',halamanAjuan],
-  Link:['link',halamanLink],KPI:['gauge-high',kpi],
+  Link:['link',()=>''],KPI:['gauge-high',kpi],
   Rekonsiliasi:['scale-balanced',rekonsiliasi],Kelola:['gear',kelola],
   Log:['clock-rotate-left',halamanLog]
 };

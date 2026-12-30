@@ -6,6 +6,7 @@ gaya.textContent=`#fs{position:relative;display:inline-block}#fsb{min-width:min(
 .fsp .badan{display:flex}.fsp button{border:0;background:none;border-radius:4px}.fsp .kaki{display:flex;gap:10px;align-items:center;justify-content:flex-end;border-top:1px solid var(--line);padding:10px 14px}.fsp .kaki small{margin-right:auto}.fsp .kaki .p{background:#ee4d2d;color:#fff;padding:8px 16px}.fsp .menu-f{display:flex;flex-direction:column;border-right:1px solid var(--line);padding:12px 0;min-width:180px}.fsp .menu-f button{text-align:left;padding:10px 16px}.fsp .menu-f .on{color:#ee4d2d;background:none}
 .fsp .bl{padding:10px 14px;width:280px}.fsp .kpl{display:flex;justify-content:space-between;align-items:center}.fsp .petak{display:grid;grid-template-columns:repeat(7,1fr);row-gap:6px;text-align:center;margin-top:8px}.fsp .petak button{padding:6px 0;border-radius:0}
 .fsp .petak .di{background:#feefec}.fsp .petak .ujung{background:#ee4d2d;color:#fff;border-radius:4px}.fsp button:disabled{opacity:.3}
+[data-theme=dark] .fsp .petak .di{background:#5a2a22;color:#fff}[data-theme=dark] .fsp .petak .ujung{color:#fff}
 @media(max-width:760px){.fsp .badan{flex-direction:column}.fsp .kaki{flex-wrap:wrap;position:sticky;bottom:0;background:var(--card)}.fsp{width:min(300px,92vw);max-height:60vh;overflow:auto}.fsp .kanan{display:none}.fsp .menu-f{border:0}}`;
 document.head.append(gaya);
 
@@ -13,7 +14,10 @@ let p={ym:'',a:null,b:null},terbuka=false;
 const bulanIni=()=>D.analitik.hari.slice(0,7),geserBulan=(ym,n)=>{const d=new Date(ym+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);return d.toISOString().slice(0,7)};
 const dmy=t=>t.split('-').reverse().join('/');
 const min=(a,b)=>a<b?a:b;
+const diCek=()=>tab==='Link'||tab==='Cek Link';
 function aktif(){
+  if(diCek()){const x=rentangCek(),h=D.analitik.hari,ym=bulanIni(),m=KPI.minggu(ym).find(m=>m.dari<=h&&h<=m.sampai);
+    return {...x,nama:x.sampai===h&&x.dari===ym+'-01'?'Dalam bulan ini':x.sampai===h&&x.dari===m.dari?'Minggu ini':x.sampai===h&&x.dari===geserBulan(ym,-2)+'-01'?'Dalam 3 bulan terakhir':'Pilih tanggal'}}
   if(mode==='rentang')return {...D.rentang,nama:D.rentang.dari===geserBulan(bulanIni(),-2)+'-01'&&D.rentang.sampai===D.analitik.hari?'Dalam 3 bulan terakhir':'Pilih tanggal'};
   const ym=ymAktif();
   if(mode==='minggu'){const w=mingguKe||mingguAwal(tokoPilih(),ym),m=KPI.minggu(ym)[w-1],kini=m.dari<=D.analitik.hari&&D.analitik.hari<=m.sampai;
@@ -22,6 +26,7 @@ function aktif(){
 }
 /* satu bulan penuh atau satu minggu memakai dashboard lengkap, selain itu laporan rentang */
 function pakai(a,b){
+  if(diCek()){if((new Date(b)-new Date(a))/864e5>92)return pesan('Rentang maksimal 3 bulan di menu ini',1);terbuka=false;cek.r={dari:a,sampai:b};return render()}
   terbuka=false;const ym=a.slice(0,7),hari=D.analitik.hari;
   if(a===ym+'-01'&&b===min(KPI.akhirBulan(ym),hari)){mode='bulan';gantiBulan(ym);return}
   const m=KPI.minggu(ym).find(m=>m.dari===a&&b===min(m.sampai,hari));
@@ -31,6 +36,7 @@ function pakai(a,b){
 }
 function preset(n){
   const h=D.analitik.hari,ym=bulanIni();
+  if(diCek())return pakai(n==='m'?KPI.minggu(ym).find(x=>x.dari<=h&&h<=x.sampai).dari:(n==='b'?ym:geserBulan(ym,-2))+'-01',h);
   if(n==='m'){const x=KPI.minggu(ym).find(x=>x.dari<=h&&h<=x.sampai);terbuka=false;mode='minggu';gantiBulan(ym);mingguKe=x.w}
   else pakai((n==='b'?ym:geserBulan(ym,-2))+'-01',h);
 }
@@ -52,6 +58,7 @@ function barisFilter(){
   return `<div class="bar saring"><div id="fs"><button type="button" id="fsb"><i class="fa-solid fa-calendar-days"></i> <b>${x.nama}:</b> ${dmy(x.dari)} - ${dmy(x.sampai)} <i class="fa-solid fa-chevron-down"></i></button><div id="fsw"></div></div>
   <select data-saring="toko" aria-label="Nama toko"><option value="">Semua toko</option>${D.toko.map(t=>`<option value="${esc(t.toko_kode)}" ${t.toko_kode===saring.toko?'selected':''}>${esc(t.nama_toko)}</option>`).join('')}</select></div>`;
 }
+window.barisFilterCek=barisFilter;
 const gambarPanel=()=>{const w=$('#fsw');if(w)w.innerHTML=terbuka?panelFilter():''};
 document.addEventListener('click',e=>{
   if(!e.target.closest('#fs')){if(terbuka){terbuka=false;gambarPanel()}return}

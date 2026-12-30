@@ -6,7 +6,7 @@ const akhirBulan=ym=>geser(geser(ym+'-01',31).slice(0,7)+'-01',-1);
 const hari=(a,b)=>{const r=[];for(let x=a;x<=b;x=geser(x,1))r.push(x);return r};
 const bagi=(a,b)=>b?a/b:null;                      // null = data belum tersedia
 const jml=(a,f)=>a.reduce((t,x)=>t+f(x),0);
-const libur=(A,k,t)=>new Date(t+'T00:00:00Z').getUTCDay()===0||A.libur.some(l=>l.tanggal===t&&(l.toko_kode==='SEMUA'||l.toko_kode===k));
+const libur=(A,k,t)=>A.libur.some(l=>l.tanggal===t&&(l.toko_kode==='SEMUA'||l.toko_kode===k));
 const kerja=(A,k,a,b)=>hari(a,b).filter(t=>!libur(A,k,t));
 const minggu=ym=>[1,2,3,4].map(w=>({w,dari:ym+'-'+String(7*w-6).padStart(2,'0'),sampai:w===4?akhirBulan(ym):ym+'-'+String(7*w).padStart(2,'0')}));
 const net=l=>l.kotor-l.batal;

@@ -186,7 +186,7 @@ function dashboard(){
   ${belum.length?`<p>${on(daftarBelum,belum.length+' hari belum lapor','angka-link')}</p>`:''}
   <div class="c"><h2>${w?'Omzet bersih harian <small>(dari input sales, bukan rekonsiliasi)</small>':'Omzet bersih per minggu <small>(rekonsiliasi admin)</small>'}</h2><div class="ch"><canvas id="g1"></canvas></div></div>
   <h2 class="seksi">${w?'Toko minggu ini':'Capaian per toko'}</h2>${utama}
-  ${w?'':'<p class="catatan">Video: hari kerja yang ada setoran video ÷ hari kerja. Flash sale: hari kerja dengan 3 link lengkap ÷ hari kerja. Hari kerja = tanpa Minggu dan libur dari admin, dihitung sampai kemarin. Achieved hanya bila 100%.</p>'}
+  ${w?'':'<p class="catatan">Video: hari kerja yang ada setoran video ÷ hari kerja. Flash sale: hari kerja dengan 3 link lengkap ÷ hari kerja. Hari kerja = tanpa libur yang diatur admin, dihitung sampai kemarin. Achieved hanya bila 100%.</p>'}
   ${tren}${mingguan}${pr}
   <h2 class="seksi">Target JETE dan non-JETE (${namaBulan(ym)}, sebulan)</h2><div class="c">${tbl(['Toko','Target JETE','Omzet JETE','Capaian JETE','Target non-JETE','Omzet non-JETE','Capaian non-JETE','Porsi JETE'],R.toko.map(t=>{
     const c=(v,g)=>v===null||!g?'-':pc(v/g);
