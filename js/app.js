@@ -191,7 +191,7 @@ function susunForm(fm,s){
   const kotak=$('#m .isian');kotak.classList.add('lapor');
   const x=$('#x');
   fm.querySelector('.identitas').insertAdjacentHTML('afterend',briefingForm(s.toko_kode));
-  const n=D.analitik.wajib.flash?D.analitik.link[s.toko_kode].flash:0;
+  const n=D.analitik.wajib?.flash===false?0:D.analitik.link?.[s.toko_kode]?.flash??3;
   ['link_flash_sale','link_flash_sale_2','link_flash_sale_3'].slice(n).forEach(x=>{const i=fm.querySelector(`[name=${x}]`);if(i)i.required=false});
   [['Identitas laporan',['tanggal_data']],['Performa penjualan',['omset_kotor','pesanan_batal','jumlah_order','pengunjung','biaya_iklan']],
    ['Aktivitas promosi',['link_flash_sale','link_flash_sale_2','link_flash_sale_3']],['Video',['link_video']],['Kondisi toko',['kendala','butuh_bantuan','produk_habis']]].forEach(([judul,nama])=>{

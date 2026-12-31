@@ -93,11 +93,15 @@ function kelola(){
       ${t.length<3?`<div class="baris"><select data-tambah="${esc(u.username)}"><option value="">+ Tambah toko</option>${D.ringkas.filter(r=>!t.includes(r)).map(r=>`<option value="${r.toko_kode}">${esc(toko(r.toko_kode))}</option>`).join('')}</select></div>`:''}</div>`}).join('')}</div>`,
     Akun:()=>panel('Akun',on(()=>user(),'Tambah akun','p')+tbl(['Nama','Username','Role','Aktif',''],D.pengguna.map(u=>[esc(u.nama),esc(u.username),u.role,u.aktif,on(()=>user(u),'Ubah')+(u.role==='SALES'&&u.aktif==='YA'?' '+on(()=>resetPassword(u),'<i class="fa-solid fa-key"></i> Reset password'):'')]))),
     Target:()=>`<div class="bar">${window.pemilihBulan?pemilihBulan(1):''}</div>`+panel('Target bulan '+D.bulan,tbl(['Toko','All Brand','JETE',''],D.capaian.map(c=>[esc(toko(c.toko_kode)),rb(c.target),rb(c.target_jete),on(()=>form('Target',[['target_all_brand','All Brand','rp',c.target],['target_jete','JETE','rp',c.target_jete]],'target',{toko_kode:c.toko_kode,bulan:D.bulan}),'Ubah')])))+trenTarget(),
-    'Aturan laporan':kelolaLink,
+    'Aturan toko':kelolaLink,
+    'Aturan sales':aturanSales,
     'Hari kerja':()=>kelolaHariKerja()+panel('Hari libur',PETUNJUK_LIBUR+on(()=>form('Tambah hari libur',[['tanggal','Tanggal','date'],['toko_kode','Berlaku untuk','select','SEMUA',[['SEMUA','Semua toko'],...opsiToko()]],['keterangan','Keterangan']],'libur'),'Tambah','p')+tbl(['Tanggal','Toko','Keterangan',''],D.libur.map(l=>[tg(l.tanggal),esc(toko(l.toko_kode)),esc(l.keterangan),on(()=>kirim('libur',{...l,hapus:true}),'Hapus')])))
   };
-  if(!isi[sub])sub=sub==='Hari libur'?'Hari kerja':'Toko & Sales';  // nama tab lama yang tersimpan
-  return `<h1>Kelola</h1><div class="bar">${Object.keys(isi).map(k=>on(()=>{sub=k;render()},k,k===sub?'on':'')).join('')}</div>${isi[sub]()}`;
+  if(!isi[sub])sub={'Hari libur':'Hari kerja','Aturan laporan':'Aturan toko'}[sub]||'Toko & Sales';  // nama tab lama yang tersimpan
+  const grup={Toko:['Toko & Sales','Target','Aturan toko'],Sales:['Per sales','Akun','Aturan sales'],'Hari kerja':['Hari kerja']};
+  const aktif=Object.keys(grup).find(g=>grup[g].includes(sub));
+  const bar=(daftar,pilih,buka)=>`<div class="bar">${daftar.map(k=>on(()=>{sub=buka(k);render()},k,k===pilih?'on':'')).join('')}</div>`;
+  return `<h1>Kelola</h1>${bar(Object.keys(grup),aktif,g=>grup[g][0])}${grup[aktif].length>1?bar(grup[aktif],sub,k=>k):''}${isi[sub]()}`;
 }
 /* log dalam kalimat biasa */
 const KATA={omset_kotor:'Omzet kotor',pesanan_batal:'Pesanan batal',jumlah_order:'Order',pengunjung:'Pengunjung',biaya_iklan:'Biaya iklan',angka_admin:'Omzet All Brand',angka_jete:'Omzet JETE',target_all_brand:'Target All Brand',target_jete:'Target JETE',link_video:'Link video',link_flash_sale:'Link flash sale 1',link_flash_sale_2:'Link flash sale 2',link_flash_sale_3:'Link flash sale 3',link:'Link',kendala:'Kendala',butuh_bantuan:'Butuh bantuan',produk_habis:'Produk habis',nama:'Nama',role:'Role',aktif:'Aktif',keterangan:'Keterangan',status:'Status'};
