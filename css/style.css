@@ -285,3 +285,7 @@ label[hidden]{display:none}.galat:empty{display:none}
 .brief .baris.target{font-size:.85rem;opacity:.8}
 .brief .baris.sisa{font-size:1.05rem;flex-wrap:wrap}
 .brief .baris.sisa b{font-size:1.5rem;margin-left:auto;text-align:right}
+/* Step 01: kartu angka dua kolom di ponsel, sentuhan lebih mudah */
+@media(min-width:360px) and (max-width:599px){.g:has(>.angka){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}.g>.angka{min-width:0;padding:12px}}
+@media(max-width:599px){.w table:has(input[data-f]) td:first-child,.w table:has(input[data-f]) th:first-child{min-width:104px;max-width:120px}}
+@media(max-width:767px){.angka-link{display:inline-block;padding:11px 4px;margin:-11px -4px}}
