@@ -12,11 +12,11 @@ const minggu=ym=>[1,2,3,4].map(w=>({w,dari:ym+'-'+String(7*w-6).padStart(2,'0'),
 const net=l=>l.kotor-l.batal;
 const baris=(A,k,a,b)=>A.laporan.filter(l=>l.k===k&&l.t>=a&&l.t<=b);
 /* Video & flash sale: hari kerja yang ada isiannya ÷ hari kerja yang sudah lewat (sampai kemarin) */
-function capaiKpi(A,k,daftar,ym){
-  const kemarin=geser(A.hari,-1),akhir=akhirBulan(ym)<kemarin?akhirBulan(ym):kemarin;
-  const wajib=kerja(A,k,ym+'-01',akhir),ada=new Set(daftar.filter(x=>x.k===k).map(x=>x.t));
-  const n=wajib.filter(t=>ada.has(t)).length;
-  return {n,dari:wajib.length,persen:bagi(n,wajib.length),capai:wajib.length>0&&n===wajib.length};
+function capaiKpi(A,k,daftar,ym,jns){
+  const per=jns==='flash'?3:1,m=(A.mulai||{})[k]||'',dari=m>ym+'-01'?m:ym+'-01';
+  const wajib=A.wajib&&A.wajib[jns]===false?[]:kerja(A,k,dari,akhirBulan(ym)),ada=new Set(daftar.filter(x=>x.k===k).map(x=>x.t));
+  const n=wajib.filter(t=>t<=A.hari&&ada.has(t)).length;
+  return {n,per,dari:wajib.length,persen:bagi(n,wajib.length),capai:wajib.length>0&&n===wajib.length};
 }
 /* JETE dan non-JETE hanya dihitung dari minggu yang All Brand DAN JETE-nya sudah terisi */
 function porsi(minggu){
@@ -40,7 +40,7 @@ function toko(A,k,ym){
   return {k,target,targetJete,targetNon,...porsi(mg),minggu:mg,omzet,persen:target?(omzet||0)/target:null,sisa,lebih:target?Math.max(0,(omzet||0)-target):0,sisaHari,
     perHari:sisa!==null&&sisaHari?Math.ceil(sisa/sisaHari):null,
     selisih:tutup.length?jml(tutup,m=>m.selisih):null,
-    tutup:tutup.map(m=>m.w),video:capaiKpi(A,k,A.video,ym),flash:capaiKpi(A,k,A.flash,ym)};
+    tutup:tutup.map(m=>m.w),video:capaiKpi(A,k,A.video,ym,'video'),flash:capaiKpi(A,k,A.flash,ym,'flash')};
 }
 /* posisi setelah minggu ke-w, untuk laporan mingguan */
 function setelahMinggu(A,t,ym,w){
@@ -57,10 +57,10 @@ function ringkas(A,ids,ym,w){
   const r=A.laporan.filter(l=>ids.includes(l.k)&&l.t>=dari&&l.t<=sampai);
   const tutup=semua.flatMap(t=>t.minggu.filter(m=>(!w||m.w===w)&&m.admin!==null));
   const isi=semua.flatMap(t=>t.minggu.filter(m=>(!w||m.w===w)&&m.capai!==null));
-  const omzet=isi.length?jml(isi,m=>m.capai):null,iklanTutup=jml(isi,m=>m.iklan);
+  const omzet=isi.length?jml(isi,m=>m.capai):null,iklanTutup=jml(isi,m=>m.iklan),omzetIklan=jml(isi.filter(m=>m.iklan>0),m=>m.capai);
   return {...porsi(tutup),target:jml(semua,t=>t.target),targetJete:jml(semua,t=>t.targetJete),targetNon:jml(semua,t=>t.targetNon),
     mingguTutup:tutup.length,toko:semua,dari,sampai,omzet,order:jml(r,l=>l.order),pengunjung:jml(r,l=>l.pengunjung),iklan:jml(r,l=>l.iklan),
-    roas:omzet===null?null:bagi(omzet,iklanTutup),iklanTutup,
+    roas:omzet===null?null:bagi(omzetIklan,iklanTutup),iklanTutup,
     perMinggu:[1,2,3,4].map(n=>{const x=semua.map(t=>t.minggu[n-1]).filter(m=>m.capai!==null);return {w:n,omzet:x.length?jml(x,m=>m.capai):null,toko:x.length}}),
     perHari:hari(dari,sampai).map(h=>({t:h,omzet:jml(r.filter(l=>l.t===h),net)}))};
 }

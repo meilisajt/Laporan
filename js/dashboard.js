@@ -112,7 +112,7 @@ function detailHari(ids,a,b){
   dialog('Rincian harian',bagian('Periode ini',a)+bagian('Sebelumnya',b));
 }
 const kpiSel=(t,jenis)=>{const x=t[jenis];return x.persen===null?sel(()=>detailKpi(t.k,jenis),'-')
-  :sel(()=>detailKpi(t.k,jenis),`${x.capai?100:Math.floor(x.persen*100)}% ${x.capai?'Achieved':'Belum'}`,x.capai?'capai':'belum')};
+  :sel(()=>detailKpi(t.k,jenis),`${x.n*x.per}/${x.dari*x.per} ${x.capai?'Achieved':'Belum'}`,x.capai?'capai':'belum')};
 const namaToko=k=>sel(()=>detailToko(k),`<b class="garisbawah">${esc(toko(k))}</b>`);
 const tabel=(kepala,isi)=>`<div class="c w"><table><tr>${kepala.map(k=>`<th>${k}</th>`).join('')}</tr>${isi.join('')}</table></div>`;
 function dashboard(){

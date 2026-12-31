@@ -2,17 +2,17 @@
 const MIN_FS=3;let cek={bln:'',d:null,jns:'fs',r:null,n:0},kpiMode='toko';
 const hariKe=t=>new Date(t+'T00:00:00Z').getUTCDay();
 const tglBulan=b=>{const n=new Date(Date.UTC(+b.slice(0,4),+b.slice(5),0)).getUTCDate();return [...Array(n)].map((_,i)=>b+'-'+String(i+1).padStart(2,'0'))};
-const liburkah=(t,k)=>cek.d.libur.some(l=>l.tanggal===t&&(l.toko_kode==='SEMUA'||l.toko_kode===k));
+const liburkah=(t,k)=>cek.d.analitik.libur.some(l=>l.tanggal===t&&(l.toko_kode==='SEMUA'||l.toko_kode===k));
 function selCek(k,t){
   const toko=cek.d.toko.find(x=>x.toko_kode===k),v=cek.d.video.filter(x=>x.toko_kode===k&&x.tanggal_data===t).map(x=>x.link),l=cek.d.laporan.find(x=>x.toko_kode===k&&x.tanggal_data===t)||{};
-  const f=[...new Set([l.link_flash_sale,l.link_flash_sale_2,l.link_flash_sale_3].filter(Boolean))],ok=v.length>0&&f.length>=MIN_FS;
+  const f=[...new Set([l.link_flash_sale,l.link_flash_sale_2,l.link_flash_sale_3].filter(Boolean))],W=cek.d.analitik.wajib,ok=(!W.video||v.length>0)&&(!W.flash||f.length>=MIN_FS);
   const s=ok?'ok':liburkah(t,k)?'libur':t>toko.hari_ini?'nanti':t===toko.hari_ini?'proses':v.length||f.length?'kurang':'kosong';
   return {v,f,s,wajib:!liburkah(t,k)&&t<toko.hari_ini};
 }
 const chip=c=>c.s==='libur'?'<small>Libur</small>':c.s==='nanti'?'':`<span class="cp ${c.v.length?'y':'n'}">Video ${c.v.length||'✗'}</span><span class="cp ${c.f.length>=MIN_FS?'y':'n'}">FS ${c.f.length}/${MIN_FS}</span>`;
 function ringkasToko(t){
-  const k=t.toko_kode,hari=tglBulan(cek.bln).map(d=>({d,...selCek(k,d)})).filter(x=>x.wajib);
-  return {k,nama:t.nama_toko,n:hari.length,total:tglBulan(cek.bln).filter(d=>!liburkah(d,k)).length,v:hari.filter(x=>x.v.length).length,f:hari.filter(x=>x.f.length>=MIN_FS).length,
+  const k=t.toko_kode,m=cek.d.analitik.mulai[k]||'',tgl=tglBulan(cek.bln).filter(d=>d>=m),hari=tgl.map(d=>({d,...selCek(k,d)})).filter(x=>x.wajib);
+  return {k,nama:t.nama_toko,n:hari.length,total:tgl.filter(d=>!liburkah(d,k)).length,v:hari.filter(x=>x.v.length).length,f:hari.filter(x=>x.f.length>=MIN_FS).length,
     kurang:hari.filter(x=>x.s!=='ok').map(x=>x.d),salah:cek.d.salah.filter(x=>x.toko_kode===k),sales:cek.d.ringkas.find(r=>r.toko_kode===k)?.sales||[]};
 }
 const rentangCek=()=>cek.r||{dari:D.analitik.hari.slice(0,7)+'-01',sampai:D.analitik.hari};
@@ -111,8 +111,8 @@ function kpiToko(){
     r.prorata=r.total?r.target*r.n/r.total:0;return r}).sort((a,b)=>b.kurang.length-a.kurang.length);
   const skor=(x,n)=>n?`<span class="cp ${x>=n?'y':'n'}">${x}/${n}</span>`:'-';
   el.innerHTML=tbl(['Toko','Video','Flash sale','Link ditolak','Omzet / target','Status','Tanggal belum lengkap'],baris.map(r=>{
-    const lulus=r.n&&r.v>=r.n&&r.f>=r.n&&r.prorata&&r.omzet>=r.prorata;
-    return [`${esc(r.nama)}<br><small>${r.sales.map(n=>esc(namaUser(n))).join(', ')||'Belum ada sales'}</small>`,skor(r.v,r.n),skor(r.f,r.n),r.salah.length||'-',r.prorata?pc(r.omzet/r.prorata):'-',
+    const lulus=r.n&&(!cek.d.analitik.wajib.video||r.v>=r.total)&&(!cek.d.analitik.wajib.flash||r.f>=r.total)&&r.n&&r.prorata&&r.omzet>=r.prorata;
+    return [`${esc(r.nama)}<br><small>${r.sales.map(n=>esc(namaUser(n))).join(', ')||'Belum ada sales'}</small>`,cek.d.analitik.wajib.video?skor(r.v,r.total):'-',cek.d.analitik.wajib.flash?skor(r.f*MIN_FS,r.total*MIN_FS):'-',r.salah.length||'-',r.prorata?pc(r.omzet/r.prorata):'-',
       `<span class="cp ${lulus?'y':'n'}">${lulus?'Tercapai':'Belum'}</span>`,r.kurang.length?r.kurang.map(d=>`<button type="button" class="tglk" data-sel="${esc(r.k)}|${d}">${+d.slice(8)}</button>`).join(''):'-']}))
     +'<p><small>Dihitung sampai kemarin, tanpa hari libur dari admin. Omzet = laporan sales (kotor dikurangi batal), dibanding target prorata sampai kemarin.</small></p>';
 }
