@@ -1,7 +1,9 @@
 /* Kelola: aturan laporan dan hari kerja */
+const BELUM_SIAP='<div class="c"><h2>Server belum diperbarui</h2><p>Pasang Aturan.gs, ganti fungsi aksiData_ dan daftarAksi_, lalu deploy versi baru di Apps Script.</p></div>';
 const kirimAturan=(a,d)=>call(a,d).then(()=>{render();pesan('Tersimpan')}).catch(e=>pesan(e.message,1));
 const YT=[['YA','Ya'],['TIDAK','Tidak']],yt=v=>v?'Ya':'Tidak';
 function kelolaLink(){
+  if(!D.aturanLink?.pola||!D.analitik.link)return BELUM_SIAP;
   const p=D.aturanLink,v=x=>x?'YA':'TIDAK';
   const umum=panel('Pelaporan',tbl(['Aturan','Nilai'],[['Batas lapor susulan',p.batas+' hari kerja'],['Link video wajib',yt(p.wajib.video)],['Link flash sale wajib',yt(p.wajib.flash)],['Link video dan flash sale boleh sama',yt(p.sama)]])+`<div class="bar">${on(()=>form('Aturan pelaporan',[['batas','Batas lapor susulan (hari kerja)','number',p.batas],['video','Link video wajib','select',v(p.wajib.video),YT],['flash','Link flash sale wajib','select',v(p.wajib.flash),YT],['sama','Video dan flash sale boleh sama','select',v(p.sama),YT]],'aturLink',{bagian:'umum'}),'Ubah aturan','p')}</div>`);
   const toko_=panel('Target link per toko',tbl(['Toko','Video per hari','Flash sale per hari','Masa link flash sale',''],D.toko.map(t=>{const x=D.analitik.link[t.toko_kode];return [esc(t.nama_toko),x.video,x.flash,x.masa+' hari',on(()=>form('Target link '+t.nama_toko,[['video','Video per hari kerja','number',x.video],['flash','Flash sale per hari kerja (0–3)','number',x.flash],['masa','Link flash sale boleh dipakai (hari)','number',x.masa]],'aturLink',{bagian:'toko',toko_kode:t.toko_kode}),'Ubah')]})));
@@ -10,6 +12,7 @@ function kelolaLink(){
   return umum+toko_+pola;
 }
 function kelolaHariKerja(){
+  if(!D.aturanLink?.hari)return BELUM_SIAP;
   const b=D.bulan,s=D.aturanLink.hari[b],[y,m]=b.split('-').map(Number),n=new Date(y,m,0).getDate(),awal=(new Date(y,m-1,1).getDay()+6)%7;
   const kotak=Array.from({length:n},(_,i)=>{const d=i+1,c=s?s.includes(d):new Date(y,m-1,d).getDay()!==0;return `<button type="button" class="hk${c?' p':''}" data-h="${d}" aria-pressed="${c}" onclick="this.setAttribute('aria-pressed',this.classList.toggle('p'))">${d}</button>`}).join('');
   return `<div class="bar">${window.pemilihBulan?pemilihBulan(1):''}</div>`+panel('Hari kerja',`<p><small>${s?'Memakai pengaturan tersimpan.':'Otomatis: semua hari selain Minggu.'} Tanggal berwarna = hari kerja. Ketuk untuk mengubah.</small></p><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:420px">${'Sen Sel Rab Kam Jum Sab Min'.split(' ').map(x=>`<small>${x}</small>`).join('')}${'<span></span>'.repeat(awal)}${kotak}</div><div class="bar">${on(()=>kirimAturan('aturHari',{bulan:b,hari:[...document.querySelectorAll('.hk.p')].map(i=>+i.dataset.h)}),'Simpan','p')}${on(()=>kirimAturan('aturHari',{bulan:b,hari:null}),'Kembali ke otomatis')}</div>`);
