@@ -191,8 +191,9 @@ function susunForm(fm,s){
   const kotak=$('#m .isian');kotak.classList.add('lapor');
   const x=$('#x');
   fm.querySelector('.identitas').insertAdjacentHTML('afterend',briefingForm(s.toko_kode));
-  const n=D.analitik.wajib?.flash===false?0:D.analitik.link?.[s.toko_kode]?.flash??3;
-  ['link_flash_sale','link_flash_sale_2','link_flash_sale_3'].slice(n).forEach(x=>{const i=fm.querySelector(`[name=${x}]`);if(i)i.required=false});
+  const wajibLink=()=>{const ym=(fm.tanggal_data.value||D.analitik.hari).slice(0,7),n=D.analitik.wajib?.flash===false?0:aturanDi(D.analitik.link?.[s.toko_kode],ym).flash;
+    ['link_flash_sale','link_flash_sale_2','link_flash_sale_3'].forEach((x,i)=>{const el=fm.querySelector(`[name=${x}]`);if(el)el.required=i<n})};
+  wajibLink();fm.addEventListener('change',wajibLink);
   [['Identitas laporan',['tanggal_data']],['Performa penjualan',['omset_kotor','pesanan_batal','jumlah_order','pengunjung','biaya_iklan']],
    ['Aktivitas promosi',['link_flash_sale','link_flash_sale_2','link_flash_sale_3']],['Video',['link_video']],['Kondisi toko',['kendala','butuh_bantuan','produk_habis']]].forEach(([judul,nama])=>{
     const f=document.createElement('fieldset');f.className='penuh';f.innerHTML=`<legend>${judul}</legend>`;
@@ -222,7 +223,7 @@ function panelLapor(s){
   return `<aside aria-label="Informasi pendukung">${st.includes(null)?'':bagian('Progres laporan hari ini',`<p><b>${st.filter(Boolean).length} dari ${st.length}</b> toko sudah dilaporkan</p>`)}
   ${sales.length?bagian('Sales toko ini',`<p>${sales.map(esc).join(', ')}</p>`):''}
   ${bagian('Riwayat laporan terakhir',riwayat.length?`<ul>${riwayat.map(l=>`<li><span>${tg(l.tanggal_data)}</span><b>Rp ${ribuan(Number(l.omset_kotor)-Number(l.pesanan_batal))}</b></li>`).join('')}</ul><small>Omset bersih, dari periode yang sedang dimuat.</small>`:'<il-state nama="empty-reports"></il-state><p>Belum ada laporan pada periode yang dimuat.</p>')}
-  ${bagian(ik('info')+'Panduan pengisian','<ul class="tips"><li>Pesanan batal tidak boleh melebihi omset kotor.</li><li>Jumlah order tidak boleh melebihi pengunjung.</li><li>Link flash sale harus berbeda dan belum pernah dipakai di toko atau tanggal lain.</li><li>Isian otomatis tersimpan sebagai draft di perangkat ini sampai dikirim.</li></ul>')}</aside>`;
+  ${bagian(ik('info')+'Panduan pengisian','<ul class="tips"><li>Pesanan batal tidak boleh melebihi omset kotor.</li><li>Jumlah order tidak boleh melebihi pengunjung.</li><li>Link dalam satu laporan harus berbeda. Link yang diulang melewati batas aturan toko akan ditolak.</li><li>Isian otomatis tersimpan sebagai draft di perangkat ini sampai dikirim.</li></ul>')}</aside>`;
 }
 function susulan(b){
   const ok=D.pengajuan.some(p=>p.status==='DISETUJUI'&&p.toko_kode===b.toko_kode&&p.tanggal_data===b.tanggal&&p.pemohon===D.user.username);

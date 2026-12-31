@@ -1,3 +1,5 @@
+/* aturan toko yang berlaku pada bulan ym */
+function aturanDi(v,ym){v=v||{};const m=Object.keys(v).filter(x=>x<=ym).sort().pop();return Object.assign({video:1,flash:3,masa:1,masaVideo:1,sama:'TIDAK'},v[''],v[m])}
 /* Satu-satunya sumber rumus dashboard, briefing, export, dan tautan lihat.
    Pencapaian per minggu: angka rekonsiliasi admin; bila belum diisi, input sales. */
 (function(g){
@@ -13,7 +15,7 @@ const net=l=>l.kotor-l.batal;
 const baris=(A,k,a,b)=>A.laporan.filter(l=>l.k===k&&l.t>=a&&l.t<=b);
 /* Video & flash sale: hari kerja yang ada isiannya ÷ hari kerja yang sudah lewat (sampai kemarin) */
 function capaiKpi(A,k,daftar,ym,jns){
-  const per=((A.link||{})[k]||{video:1,flash:3})[jns],m=(A.mulai||{})[k]||'',dari=m>ym+'-01'?m:ym+'-01';
+  const per=aturanDi((A.link||{})[k],ym)[jns],m=(A.mulai||{})[k]||'',dari=m>ym+'-01'?m:ym+'-01';
   const wajib=!per||A.wajib&&A.wajib[jns]===false?[]:kerja(A,k,dari,akhirBulan(ym)),jml_={};daftar.forEach(x=>{if(x.k===k)jml_[x.t]=(jml_[x.t]||0)+(x.j===undefined?1:x.j)});
   const n=wajib.filter(t=>t<=A.hari&&jml_[t]>=per).length;
   return {n,per,dari:wajib.length,persen:bagi(n,wajib.length),capai:wajib.length>0&&n===wajib.length};

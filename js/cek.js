@@ -5,7 +5,7 @@ const tglBulan=b=>{const n=new Date(Date.UTC(+b.slice(0,4),+b.slice(5),0)).getUT
 const liburkah=(t,k)=>cek.d.analitik.libur.some(l=>l.tanggal===t&&(l.toko_kode==='SEMUA'||l.toko_kode===k));
 function selCek(k,t){
   const toko=cek.d.toko.find(x=>x.toko_kode===k),v=cek.d.video.filter(x=>x.toko_kode===k&&x.tanggal_data===t).map(x=>x.link),l=cek.d.laporan.find(x=>x.toko_kode===k&&x.tanggal_data===t)||{};
-  const f=[...new Set([l.link_flash_sale,l.link_flash_sale_2,l.link_flash_sale_3].filter(Boolean))],W=cek.d.analitik.wajib||{video:true,flash:true},T=cek.d.analitik.link?.[k]||{video:1,flash:3},ok=(!W.video||v.length>=T.video)&&(!W.flash||f.length>=T.flash);
+  const f=[...new Set([l.link_flash_sale,l.link_flash_sale_2,l.link_flash_sale_3].filter(Boolean))],W=cek.d.analitik.wajib||{video:true,flash:true},T=aturanDi(cek.d.analitik.link?.[k],t.slice(0,7)),ok=(!W.video||v.length>=T.video)&&(!W.flash||f.length>=T.flash);
   const s=ok?'ok':liburkah(t,k)?'libur':t>toko.hari_ini?'nanti':t===toko.hari_ini?'proses':v.length||f.length?'kurang':'kosong';
   return {v,f,s,T,wajib:!liburkah(t,k)&&t<toko.hari_ini};
 }
@@ -112,7 +112,7 @@ function kpiToko(){
   const skor=(x,n)=>n?`<span class="cp ${x>=n?'y':'n'}">${x}/${n}</span>`:'-';
   el.innerHTML=tbl(['Toko','Video','Flash sale','Link ditolak','Omzet / target','Status','Tanggal belum lengkap'],baris.map(r=>{
     const lulus=r.n&&(cek.d.analitik.wajib?.video===false||r.v>=r.total)&&(cek.d.analitik.wajib?.flash===false||r.f>=r.total)&&r.n&&r.prorata&&r.omzet>=r.prorata;
-    return [`${esc(r.nama)}<br><small>${r.sales.map(n=>esc(namaUser(n))).join(', ')||'Belum ada sales'}</small>`,cek.d.analitik.wajib?.video!==false?skor(r.v*(cek.d.analitik.link?.[r.k]?.video??1),r.total*(cek.d.analitik.link?.[r.k]?.video??1)):'-',cek.d.analitik.wajib?.flash!==false?skor(r.f*(cek.d.analitik.link?.[r.k]?.flash??3),r.total*(cek.d.analitik.link?.[r.k]?.flash??3)):'-',r.salah.length||'-',r.prorata?pc(r.omzet/r.prorata):'-',
+    return [`${esc(r.nama)}<br><small>${r.sales.map(n=>esc(namaUser(n))).join(', ')||'Belum ada sales'}</small>`,cek.d.analitik.wajib?.video!==false?skor(r.v*aturanDi(cek.d.analitik.link?.[r.k],cek.bln).video,r.total*aturanDi(cek.d.analitik.link?.[r.k],cek.bln).video):'-',cek.d.analitik.wajib?.flash!==false?skor(r.f*aturanDi(cek.d.analitik.link?.[r.k],cek.bln).flash,r.total*aturanDi(cek.d.analitik.link?.[r.k],cek.bln).flash):'-',r.salah.length||'-',r.prorata?pc(r.omzet/r.prorata):'-',
       `<span class="cp ${lulus?'y':'n'}">${lulus?'Tercapai':'Belum'}</span>`,r.kurang.length?r.kurang.map(d=>`<button type="button" class="tglk" data-sel="${esc(r.k)}|${d}">${+d.slice(8)}</button>`).join(''):'-']}))
     +'<p><small>Dihitung sampai kemarin, tanpa hari libur dari admin. Omzet = laporan sales (kotor dikurangi batal), dibanding target prorata sampai kemarin.</small></p>';
 }
