@@ -13,9 +13,9 @@ const net=l=>l.kotor-l.batal;
 const baris=(A,k,a,b)=>A.laporan.filter(l=>l.k===k&&l.t>=a&&l.t<=b);
 /* Video & flash sale: hari kerja yang ada isiannya ÷ hari kerja yang sudah lewat (sampai kemarin) */
 function capaiKpi(A,k,daftar,ym,jns){
-  const per=jns==='flash'?3:1,m=(A.mulai||{})[k]||'',dari=m>ym+'-01'?m:ym+'-01';
-  const wajib=A.wajib&&A.wajib[jns]===false?[]:kerja(A,k,dari,akhirBulan(ym)),ada=new Set(daftar.filter(x=>x.k===k).map(x=>x.t));
-  const n=wajib.filter(t=>t<=A.hari&&ada.has(t)).length;
+  const per=((A.link||{})[k]||{video:1,flash:3})[jns],m=(A.mulai||{})[k]||'',dari=m>ym+'-01'?m:ym+'-01';
+  const wajib=!per||A.wajib&&A.wajib[jns]===false?[]:kerja(A,k,dari,akhirBulan(ym)),jml_={};daftar.forEach(x=>{if(x.k===k)jml_[x.t]=(jml_[x.t]||0)+(x.j===undefined?1:x.j)});
+  const n=wajib.filter(t=>t<=A.hari&&jml_[t]>=per).length;
   return {n,per,dari:wajib.length,persen:bagi(n,wajib.length),capai:wajib.length>0&&n===wajib.length};
 }
 /* JETE dan non-JETE hanya dihitung dari minggu yang All Brand DAN JETE-nya sudah terisi */

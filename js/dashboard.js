@@ -186,11 +186,15 @@ function dashboard(){
   <p class="catatan">Target non-JETE = Target All Brand − Target JETE. Capaian = omzet ÷ targetnya.</p></div>`;
 }
 /* ---------- Briefing pagi: selalu bulan berjalan ---------- */
+function targetHarian(t,hari){
+  const n=KPI.kerja(D.analitik,t.k,hari,KPI.akhirBulan(hari.slice(0,7))).length;
+  return n?`Target harian: ${rp(Math.ceil(t.sisa/n))} (sisa ${n} hari kerja)`:'Tidak ada sisa hari kerja.';
+}
 function pesanSales(t,hari){
   const ym=hari.slice(0,7),b=[`Pagi! Briefing ${toko(t.k)}, ${tg(hari)}`];
   if(!t.target)return b.concat('Target bulan ini belum diisi.').join('\n');
   return b.concat(`Target ${namaBulan(ym)}: ${rp(t.target)}`,`Pencapaian: ${rp(t.omzet||0)} (${persen(t.persen)})`,
-    t.sisa?`Sisa target: ${rp(t.sisa)}`:`Target tercapai${t.lebih?', lebih '+rp(t.lebih):''}.`).join('\n');
+    t.sisa?`Sisa target: ${rp(t.sisa)}\n${targetHarian(t,hari)}`:`Target tercapai${t.lebih?', lebih '+rp(t.lebih):''}.`).join('\n');
 }
 async function salin(teks){
   try{await navigator.clipboard.writeText(teks);pesan('Pesan disalin')}

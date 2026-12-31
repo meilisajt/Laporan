@@ -5,14 +5,14 @@ const tglBulan=b=>{const n=new Date(Date.UTC(+b.slice(0,4),+b.slice(5),0)).getUT
 const liburkah=(t,k)=>cek.d.analitik.libur.some(l=>l.tanggal===t&&(l.toko_kode==='SEMUA'||l.toko_kode===k));
 function selCek(k,t){
   const toko=cek.d.toko.find(x=>x.toko_kode===k),v=cek.d.video.filter(x=>x.toko_kode===k&&x.tanggal_data===t).map(x=>x.link),l=cek.d.laporan.find(x=>x.toko_kode===k&&x.tanggal_data===t)||{};
-  const f=[...new Set([l.link_flash_sale,l.link_flash_sale_2,l.link_flash_sale_3].filter(Boolean))],W=cek.d.analitik.wajib,ok=(!W.video||v.length>0)&&(!W.flash||f.length>=MIN_FS);
+  const f=[...new Set([l.link_flash_sale,l.link_flash_sale_2,l.link_flash_sale_3].filter(Boolean))],W=cek.d.analitik.wajib,T=cek.d.analitik.link[k]||{video:1,flash:3},ok=(!W.video||v.length>=T.video)&&(!W.flash||f.length>=T.flash);
   const s=ok?'ok':liburkah(t,k)?'libur':t>toko.hari_ini?'nanti':t===toko.hari_ini?'proses':v.length||f.length?'kurang':'kosong';
-  return {v,f,s,wajib:!liburkah(t,k)&&t<toko.hari_ini};
+  return {v,f,s,T,wajib:!liburkah(t,k)&&t<toko.hari_ini};
 }
-const chip=c=>c.s==='libur'?'<small>Libur</small>':c.s==='nanti'?'':`<span class="cp ${c.v.length?'y':'n'}">Video ${c.v.length||'✗'}</span><span class="cp ${c.f.length>=MIN_FS?'y':'n'}">FS ${c.f.length}/${MIN_FS}</span>`;
+const chip=c=>c.s==='libur'?'<small>Libur</small>':c.s==='nanti'?'':`<span class="cp ${c.v.length?'y':'n'}">Video ${c.v.length||'✗'}</span><span class="cp ${c.f.length>=c.T.flash?'y':'n'}">FS ${c.f.length}/${c.T.flash}</span>`;
 function ringkasToko(t){
   const k=t.toko_kode,m=cek.d.analitik.mulai[k]||'',tgl=tglBulan(cek.bln).filter(d=>d>=m),hari=tgl.map(d=>({d,...selCek(k,d)})).filter(x=>x.wajib);
-  return {k,nama:t.nama_toko,n:hari.length,total:tgl.filter(d=>!liburkah(d,k)).length,v:hari.filter(x=>x.v.length).length,f:hari.filter(x=>x.f.length>=MIN_FS).length,
+  return {k,nama:t.nama_toko,n:hari.length,total:tgl.filter(d=>!liburkah(d,k)).length,v:hari.filter(x=>x.v.length>=x.T.video).length,f:hari.filter(x=>x.f.length>=x.T.flash).length,
     kurang:hari.filter(x=>x.s!=='ok').map(x=>x.d),salah:cek.d.salah.filter(x=>x.toko_kode===k),sales:cek.d.ringkas.find(r=>r.toko_kode===k)?.sales||[]};
 }
 const rentangCek=()=>cek.r||{dari:D.analitik.hari.slice(0,7)+'-01',sampai:D.analitik.hari};
@@ -39,7 +39,7 @@ const lewatHari=(t,x)=>t<x.hari_ini&&!liburkah(t,x.toko_kode);
 const tokoCek=()=>cek.d.toko.some(x=>x.toko_kode===saring.toko)?cek.d.toko.filter(x=>x.toko_kode===saring.toko):cek.d.toko;
 /* ringkasan periode: jns 'fs', 'video', atau 'semua' (keduanya) */
 function statistikCek(daftar,hari,jns){
-  const penuh=c=>jns==='fs'?c.f.length>=MIN_FS:jns==='video'?c.v.length>0:c.s==='ok';
+  const penuh=c=>jns==='fs'?c.f.length>=c.T.flash:jns==='video'?c.v.length>=c.T.video:c.s==='ok';
   let wajib=0,ok=0,lengkap=0,kini=0;
   daftar.forEach(x=>{const h=hari.filter(t=>lewatHari(t,x)),n=h.filter(t=>penuh(selCek(x.toko_kode,t))).length;
     wajib+=h.length;ok+=n;if(h.length&&n===h.length)lengkap++;
@@ -48,8 +48,8 @@ function statistikCek(daftar,hari,jns){
   return `<div class="g ck-angka">${kartu('pie-chart','Kelengkapan',wajib?Math.round(ok/wajib*100)+'%':'-','Sampai kemarin')}${kartu('check-circle','Toko selalu lengkap',`${lengkap}/${daftar.length}`,'Sampai kemarin')}${kartu('alert-circle','Terlewat',wajib-ok,'Kiriman harian per toko')}${kartu('info','Belum lengkap hari ini',daftar.some(x=>hari.includes(x.hari_ini))?kini:'-','Toko')}</div>`;
 }
 function tabelMinggu(toko,hari){
-  const fs=cek.jns==='fs',min=fs?MIN_FS:1;
-  const kotak=(x,t)=>{const k=x.toko_kode,c=selCek(k,t),n=(fs?c.f:c.v).length,libur=liburkah(t,k),nanti=t>x.hari_ini;
+  const fs=cek.jns==='fs';
+  const kotak=(x,t)=>{const k=x.toko_kode,c=selCek(k,t),n=(fs?c.f:c.v).length,min=fs?c.T.flash:c.T.video,libur=liburkah(t,k),nanti=t>x.hari_ini;
     const cls=nanti?'nanti':n>=min?'ok':libur?'libur':t===x.hari_ini?'proses':n?'kurang':'x0';
     const isi=nanti?'·':libur&&!n?'Libur':`${cls==='ok'?ikon('check'):''} ${n}/${min}`;
     return `<td><button type="button" class="ck-pil ${cls}" data-sel="${esc(k)}|${t}">${isi}</button></td>`};
@@ -81,7 +81,7 @@ function gambarCek(){
   if(!cek.d.toko.length){el.innerHTML='<il-state nama="empty-reports"></il-state><p class="kosong">Belum ada toko.</p>';return}
   const toko=tokoCek(),hari=KPI.hari(cek.d.dari,cek.d.sampai),tabel=hari.length<=14;
   const ket=tabel?`<span><i class="ok"></i>Lengkap</span><span><i class="kurang"></i>Kurang</span><span><i class="x0"></i>Belum kirim</span><span><i class="proses"></i>Hari ini</span><span><i class="libur"></i>Libur</span>`
-    :`<span>Putih = terpenuhi</span><span><i class="libur penuh"></i>Libur</span><span><span class="bdg">n</span> toko belum lengkap (1 video + ${MIN_FS} flash sale)</span>`;
+    :`<span>Putih = terpenuhi</span><span><i class="libur penuh"></i>Libur</span><span><span class="bdg">n</span> toko belum lengkap (sesuai target toko)</span>`;
   const bawah=`<div class="ck-ket">${ket}<span>Klik ${tabel?'kotak':'tanggal'} untuk melihat link</span></div>`;
   const isi=tabel?panel(cek.jns==='fs'?'Flash sale harian':'Video harian',tabelMinggu(toko,hari)+bawah)
     :[...new Set(hari.map(t=>t.slice(0,7)))].map(b=>panel(namaBulan(b),kalenderBulan(toko,b)+bawah)).join('');
@@ -94,7 +94,7 @@ function kartuLink(k,t){
   const tautan=(u,i,l,ik)=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${ikon(ik)}<span><b>${l} ${i+1}</b><small>${esc(u)}</small></span>${ikon('arrow-up-right-from-square')}</a>`:`<p class="kosong-link">${l} ${i+1}: isian bukan link (${esc(u)})</p>`;
   const belum=(l,i)=>`<p class="kosong-link">${l} ${i+1}: belum ada</p>`;
   const video=c.v.length?c.v.map((u,i)=>tautan(u,i,'Video','video')).join(''):belum('Video',0);
-  const flash=Array.from({length:MIN_FS},(_,i)=>c.f[i]?tautan(c.f[i],i,'Flash sale','bolt'):belum('Flash sale',i)).join('');
+  const flash=Array.from({length:Math.max(c.T.flash,c.f.length)},(_,i)=>c.f[i]?tautan(c.f[i],i,'Flash sale','bolt'):belum('Flash sale',i)).join('');
   const status=liburkah(t,k)?['libur','Libur']:c.s==='ok'?['ok','Lengkap']:t>x.hari_ini?['libur','Belum waktunya']:t===x.hari_ini?['proses','Masih berjalan']:['x0','Belum lengkap'];
   return `<section class="ck-link"><header><b>${esc(x.nama_toko)}</b><span class="ck-pil ${status[0]}">${status[1]}</span></header><small>${oleh.length?'Diunggah oleh '+oleh.map(n=>esc(namaUser(n))).join(', '):'Belum ada unggahan'}</small>${video}${flash}${salah.map(y=>`<p class="ditolak">${ikon('triangle-exclamation')} ${esc(namaUser(y.oleh))}: link ${y.jenis==='VIDEO'?'video':'flash sale'} ditolak, sudah dipakai ${tg(y.tanggal_lama)}</p>`).join('')}</section>`;
 }
@@ -112,7 +112,7 @@ function kpiToko(){
   const skor=(x,n)=>n?`<span class="cp ${x>=n?'y':'n'}">${x}/${n}</span>`:'-';
   el.innerHTML=tbl(['Toko','Video','Flash sale','Link ditolak','Omzet / target','Status','Tanggal belum lengkap'],baris.map(r=>{
     const lulus=r.n&&(!cek.d.analitik.wajib.video||r.v>=r.total)&&(!cek.d.analitik.wajib.flash||r.f>=r.total)&&r.n&&r.prorata&&r.omzet>=r.prorata;
-    return [`${esc(r.nama)}<br><small>${r.sales.map(n=>esc(namaUser(n))).join(', ')||'Belum ada sales'}</small>`,cek.d.analitik.wajib.video?skor(r.v,r.total):'-',cek.d.analitik.wajib.flash?skor(r.f*MIN_FS,r.total*MIN_FS):'-',r.salah.length||'-',r.prorata?pc(r.omzet/r.prorata):'-',
+    return [`${esc(r.nama)}<br><small>${r.sales.map(n=>esc(namaUser(n))).join(', ')||'Belum ada sales'}</small>`,cek.d.analitik.wajib.video?skor(r.v*cek.d.analitik.link[r.k].video,r.total*cek.d.analitik.link[r.k].video):'-',cek.d.analitik.wajib.flash?skor(r.f*cek.d.analitik.link[r.k].flash,r.total*cek.d.analitik.link[r.k].flash):'-',r.salah.length||'-',r.prorata?pc(r.omzet/r.prorata):'-',
       `<span class="cp ${lulus?'y':'n'}">${lulus?'Tercapai':'Belum'}</span>`,r.kurang.length?r.kurang.map(d=>`<button type="button" class="tglk" data-sel="${esc(r.k)}|${d}">${+d.slice(8)}</button>`).join(''):'-']}))
     +'<p><small>Dihitung sampai kemarin, tanpa hari libur dari admin. Omzet = laporan sales (kotor dikurangi batal), dibanding target prorata sampai kemarin.</small></p>';
 }
