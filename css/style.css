@@ -289,3 +289,8 @@ label[hidden]{display:none}.galat:empty{display:none}
 @media(min-width:360px) and (max-width:599px){.g:has(>.angka){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}.g>.angka{min-width:0;padding:12px}}
 @media(max-width:599px){.w table:has(input[data-f]) td:first-child,.w table:has(input[data-f]) th:first-child{min-width:104px;max-width:120px}}
 @media(max-width:767px){.angka-link{display:inline-block;padding:11px 4px;margin:-11px -4px}}
+
+/* pemisah All Brand / Monobrand */
+.kelompok .pisah{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+body.pres .kelompok{display:none}
+@media print{.kelompok{display:none!important}}
