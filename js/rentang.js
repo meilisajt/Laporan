@@ -91,9 +91,10 @@ function panelFilter(){
 window.pemilihBulan=maju=>pemilih(filterBulan(maju));
 window.pemilihMinggu=()=>pemilih(filterMinggu());
 window.pemilihLog=()=>pemilih(filterLog());
-function barisFilter(){
-  return `<div class="bar saring">${pemilih(filterUtama())}
-  <select data-saring="toko" aria-label="Nama toko"><option value="">Semua toko</option>${D.toko.map(t=>`<option value="${esc(t.toko_kode)}" ${t.toko_kode===saring.toko?'selected':''}>${esc(t.nama_toko)}</option>`).join('')}</select></div>`;
+function barisFilter(tambahan=''){
+  const pilihTanggal=pemilih(filterUtama()),x=F.kini(),nama=D.toko.find(t=>t.toko_kode===saring.toko)?.nama_toko||'Semua toko';
+  return lipat('filter','Filter',`${ik('filter')}<span><b>${x.nama} · ${esc(nama)}</b><small>${teksRentang(x.dari,x.sampai)}</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>`,`${pilihTanggal}
+  <select data-saring="toko" aria-label="Nama toko"><option value="">Semua toko</option>${D.toko.map(t=>`<option value="${esc(t.toko_kode)}" ${t.toko_kode===saring.toko?'selected':''}>${esc(t.nama_toko)}</option>`).join('')}</select>${typeof tambahan==='string'?tambahan:''}`);
 }
 window.barisFilterCek=barisFilter;
 const gambarPanel=()=>{const w=$('#fpw');if(w)w.innerHTML=terbuka?panelFilter():''};
@@ -103,7 +104,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#fpb')){terbuka=!terbuka;if(terbuka){const x=F.kini();p={ym:bulanTampil(x.sampai),a:x.dari,b:x.sampai,k:x.kunci}}return gambarPanel()}
   const t=e.target.closest('[data-f]');if(!t||t.disabled)return;const {f,v}=t.dataset;
   if(f==='batal'){terbuka=false;return gambarPanel()}
-  if(f==='terapkan'){terbuka=false;gambarPanel();return F.terapkan(p.a,p.b||p.a,p.k)}
+  if(f==='terapkan'){terbuka=false;gambarPanel();window.tutupLembar?.();return F.terapkan(p.a,p.b||p.a,p.k)}
   if(f==='preset'){const x=F.menu.find(m=>String(m[0])===v);p.k=v;
     [p.a,p.b]=x[2]?x[2]():[null,null];if(x[2])p.ym=bulanTampil(p.b)}
   else if(f==='nav')p.ym=min(geserBulan(p.ym,+v),F.maks.slice(0,7));
@@ -148,7 +149,7 @@ function dashRentang(){
   <div class="c"><h2>Omzet bersih harian <small>(input sales)</small></h2><div class="ch"><canvas id="gr"></canvas></div></div>
   <h2 class="seksi">Per toko</h2><div class="c">${tbl(['Toko','All Brand','JETE','Input sales','Order','Pengunjung','Biaya iklan','ROAS'],baris.map(x=>[esc(toko(x.k)),x.ada?rp(x.capai):'-',x.lengkap?rp(x.jete):'-',rp(total(x.r,omzetNet)),rb(total(x.r,l=>l.order)),rb(total(x.r,l=>l.pengunjung)),rp(total(x.r,l=>l.iklan)),roas(x.capai,total(x.r,l=>l.iklan))]))}</div>`;
 }
-halaman.Dashboard[1]=()=>mode==='rentang'?dashRentang():dashboard().replace(/<div class="bar saring">[\s\S]*?<\/div>/,barisFilter);
+halaman.Dashboard[1]=()=>mode==='rentang'?dashRentang():dashboard().replace(/<div class="bar saring">[\s\S]*?<\/div>/,()=>barisFilter());
 const snapAsli=snapshot;
 snapshot=function(){
   if(mode!=='rentang')return snapAsli();

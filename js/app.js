@@ -9,6 +9,9 @@ const toko=k=>(D.toko.find(t=>t.toko_kode===k)||{nama_toko:k}).nama_toko;
 const link=(u,l)=>/^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`:'-';
 const admin=()=>!!D.user&&D.user.role!=='SALES';
 
+/* di HP: satu tombol ringkasan, isinya terbuka sebagai lembar bawah. Di layar lebar tampil seperti biasa */
+const lipat=(jenis,judul,wajah,isi)=>`<div class="lipat saring ${jenis}"><button type="button" class="lipat-tombol" aria-expanded="false" aria-label="${judul}">${wajah}</button><div class="lipat-isi bar" role="group" aria-label="${judul}"><div class="lipat-kepala">${judul}<button type="button" class="lipat-tutup">Tutup</button></div>${isi}</div></div>`;
+
 /* pesan di tengah layar dengan ilustrasi aset. popover = lapisan teratas, di atas lonceng, pengaturan, dan dialog */
 let waktuPesan;
 function pesan(t,gagal){
@@ -146,7 +149,7 @@ function lapor(k,t){
     f('omset_kotor','Omset kotor','rp'),f('pesanan_batal','Pesanan batal (Rp)','rp'),f('jumlah_order','Jumlah order','rp'),f('pengunjung','Pengunjung','rp'),f('biaya_iklan','Biaya iklan','rp'),
     f('link_flash_sale','Link flash sale 1','url'),f('link_flash_sale_2','Link flash sale 2','url'),f('link_flash_sale_3','Link flash sale 3','url'),['link_video','Link video','url','',null,1],f('kendala','Kendala','area',1),f('butuh_bantuan','Butuh bantuan?','area',1),f('produk_habis','Produk habis','area',1)],kirimIsi,{toko_kode:k},v=>mode()==='video'||konfirmasiLapor(v));
   fm=$('#m form');
-  fm.insertAdjacentHTML('afterbegin',`<div class="identitas penuh"><img class="gtoko" src="assets/images/stores/store-default.svg" alt="" onerror="this.onerror=null;this.src='assets/images/stores/store-placeholder.webp'"><div><small>TOKO YANG SEDANG DILAPORKAN</small><b>${esc(s.nama_toko)}</b><small>${esc(k)}</small></div><button type="button" id="gt">${ik('edit')} Ganti toko</button></div>`);
+  fm.insertAdjacentHTML('afterbegin',`<div class="identitas penuh"><img class="gtoko" src="assets/images/stores/store-default.svg" alt="" onerror="this.onerror=null;this.src='assets/images/stores/store-placeholder.webp'"><div><small>TOKO YANG SEDANG DILAPORKAN</small><b>${esc(s.nama_toko)}</b><small>${esc(k)} · <span id="it">${tg(t)}</span></small></div><button type="button" id="gt">${ik('edit')} Ganti toko</button></div>`);
   const ubah=e=>{if(e.target.name&&e.target.name!=='tanggal_data'){diubah=true;const ok=simpanDraft();atur(ok)}};
   fm.addEventListener('input',ubah);
   // tempel di kolom angka tidak memicu "input"
@@ -178,13 +181,14 @@ function lapor(k,t){
     if(!diubah){if(lewatBatas(k,baru)){e.target.value=tanggal;return popupLewat(k,baru)}return lapor(k,baru)}
     if(lewatBatas(k,baru)){e.target.value=tanggal;return popupLewat(k,baru)}
     if(bacaDraft(kunciDraft(k,baru))&&!confirm('Tanggal itu sudah punya draft. Ganti dengan isian sekarang?')){e.target.value=tanggal;return}
-    tanggal=baru;atur(simpanDraft());
+    tanggal=baru;$('#it').textContent=tg(baru);atur(simpanDraft());
   };
 }
 /* briefing toko yang sedang dilaporkan */
 function briefingForm(k){
   const hari=D.analitik.hari,baris=pesanSales(KPI.toko(D.analitik,k,hari.slice(0,7)),hari).split('\n').slice(1);
-  return `<div class="info penuh"><b>Briefing ${esc(toko(k))}, ${tg(hari)}</b>${baris.map(x=>`<div>${esc(x)}</div>`).join('')}</div>`;
+  const ringkas=baris.find(x=>/^(Sisa target|Target tercapai|Target bulan ini belum)/.test(x))||'';
+  return `<details class="info penuh briefing" ${matchMedia('(min-width:768px)').matches?'open':''}><summary><b>Briefing ${esc(toko(k))}, ${tg(hari)}</b><small class="hint">${esc(ringkas)}</small></summary>${baris.map(x=>`<div>${esc(x)}</div>`).join('')}</details>`;
 }
 /* Langkah 3: kelompokkan isian, galat per kolom, panel konteks */
 function susunForm(fm,s){

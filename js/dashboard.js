@@ -40,6 +40,7 @@ const labelBatang={id:'label',afterDatasetsDraw(c){
 /* status kosong/gagal: true bila grafik tidak bisa digambar */
 function tanpaGrafik(id,ada){
   const c=$('#'+id);if(!c)return true;
+  if(typeof Chart!=='undefined')Chart.getChart(c)?.destroy();
   const p=typeof Chart==='undefined'?'Grafik tidak bisa dimuat. Periksa koneksi lalu muat ulang halaman.':ada?'':'Belum ada data untuk periode ini.';
   if(p)c.outerHTML=`<div class="kosong"><il-state nama="${typeof Chart==='undefined'?'error-state':'no-data'}"></il-state><p>${p}</p></div>`;else Chart.defaults.font.family='Inter,system-ui,sans-serif';
   return !!p;

@@ -73,7 +73,7 @@ async function ambil(){
 /* klik di luar panel = tertutup */
 document.addEventListener('click',e=>{if(buka&&!e.target.closest('#ntf')){buka=false;gambar()}},true);
 const renderAsli=render;
-render=function(){renderAsli();if(pemilik!==D.user.username){pemilik=D.user.username;daftar=[];terakhir=0}gambar();if(Date.now()-terakhir>60000)ambil()};
+render=function(){renderAsli();if(!D?.user)return;if(pemilik!==D.user.username){pemilik=D.user.username;daftar=[];terakhir=0}gambar();if(Date.now()-terakhir>60000)ambil()};
 const keluarAsli=keluar;
 keluar=function(){buka=false;daftar=[];pemilik='';kotak.innerHTML='';keluarAsli()};
 setInterval(ambil,120000);

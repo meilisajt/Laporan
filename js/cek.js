@@ -54,7 +54,7 @@ function tabelMinggu(toko,hari){
     const isi=nanti?'·':libur&&!n?'Libur':`${cls==='ok'?ikon('check'):''} ${n}/${min}`;
     return `<td><button type="button" class="ck-pil ${cls}" data-sel="${esc(k)}|${t}">${isi}</button></td>`};
   return `<div class="ck-wrap"><table class="ck-tabel"><tr><th>Toko</th>${hari.map(t=>`<th>${HARI[hariKe(t)]}<b>${+t.slice(8)}</b></th>`).join('')}<th>Lengkap</th></tr>
-  ${toko.map(x=>{const h=hari.filter(t=>lewatHari(t,x)),n=h.filter(t=>{const c=selCek(x.toko_kode,t);return (fs?c.f:c.v).length>=min}).length;
+  ${toko.map(x=>{const h=hari.filter(t=>lewatHari(t,x)),n=h.filter(t=>{const c=selCek(x.toko_kode,t);return (fs?c.f:c.v).length>=(fs?c.T.flash:c.T.video)}).length;
     return `<tr><th>${esc(x.nama_toko)}</th>${hari.map(t=>kotak(x,t)).join('')}<td class="ck-skor">${h.length?`<b>${n}/${h.length}</b><i><u style="width:${n/h.length*100}%"></u></i>`:'-'}</td></tr>`}).join('')}</table></div>`;
 }
 function kalenderBulan(toko,b){
@@ -120,9 +120,8 @@ const kepalaBulan=()=>`<div class="bar">${window.pemilihBulan?pemilihBulan():''}
 function halamanCek(){
   const r=rentangCek();setTimeout(()=>muatCek(gambarCek,r.dari,r.sampai));
   const nama=D.toko.find(t=>t.toko_kode===saring.toko)?.nama_toko||'Semua toko';
-  const filterAtas=window.barisFilterCek?barisFilterCek():'';
   const jenis=(new Date(r.sampai)-new Date(r.dari))/864e5<14?`<select id="ck-jns" aria-label="Jenis link"><option value="fs" ${cek.jns==='fs'?'selected':''}>Flash sale</option><option value="video" ${cek.jns==='video'?'selected':''}>Video</option></select>`:'';
-  return `<h1>Video dan Flash Sale</h1><small>${esc(nama)} · ${tg(r.dari)} sampai ${tg(r.sampai)}</small>${filterAtas.replace(/<\/div>$/,jenis+'</div>')}<div id="cek"><p>Memuat…</p></div>`}
+  return `<h1>Video dan Flash Sale</h1><small>${esc(nama)} · ${tg(r.dari)} sampai ${tg(r.sampai)}</small>${window.barisFilterCek?barisFilterCek(jenis):''}<div id="cek"><p>Memuat…</p></div>`}
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-sel],[data-hari],[data-km]');if(!b)return;const s=b.dataset;
   if(s.km){kpiMode=s.km;render()}else if(!cek.d)return;
