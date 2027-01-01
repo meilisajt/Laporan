@@ -27,7 +27,7 @@ dialog{width:min(560px,94vw);border:0;border-radius:14px;box-shadow:0 20px 60px 
 .lengket{position:sticky;bottom:0;padding:12px 0;background:var(--bg);text-align:right}button:disabled{opacity:.5}
 .toast{position:fixed;right:16px;top:16px;z-index:20;background:#168653;color:#fff;padding:12px 18px;border-radius:8px}.toast.beda{background:#c83b3b;color:#fff}
 .baris span{flex:1}#h .menu{display:none}
-@media(max-width:767px){#h{top:auto;bottom:0;position:fixed;left:0;right:0;flex-direction:row;flex-wrap:wrap;overflow:visible;border-top:1px solid var(--line)}#h>button{flex:1;min-height:48px;font-size:12px;text-align:center}#h button i{display:block;width:auto}#h .menu{display:block}#h .lain{display:none}#h.buka .lain{display:block;flex:1 0 33%}main{padding-bottom:90px}.rk{grid-template-columns:1fr}.lengket{bottom:64px}}
+@media(max-width:767px){#h{top:auto;bottom:0;position:fixed;left:0;right:0;flex-direction:row;flex-wrap:wrap;overflow:visible;border-top:1px solid var(--line)}#h button{flex:1;min-height:48px;font-size:12px;text-align:center}#h button i{display:block;width:auto}main{padding-bottom:90px}.rk{grid-template-columns:1fr}.lengket{bottom:64px}}
 .nb{float:left;order:-1;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font:700 12px/20px Inter,sans-serif;text-align:center;margin-right:6px;padding:0 5px}.nb[hidden]{display:none}
 .ingat{border-left:5px solid var(--red);margin:12px 0}
 .kal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.tgl{min-height:62px;padding:4px;text-align:left;border:1px solid var(--line);border-radius:8px;overflow:hidden}.tgl small{display:block;font-size:11px;color:inherit}
@@ -81,8 +81,8 @@ main{max-width:var(--max);margin-inline:auto;overflow-wrap:break-word}
 @media screen and (min-width:768px){#h:not([hidden])~main{margin-left:max(var(--side),calc((100% + var(--side) - var(--max))/2))}}
 @media screen and (min-width:768px) and (max-width:1199px){
 :root{--side:92px}#h{padding:10px 6px}#h>b{display:none}
-#h>button{position:relative;text-align:center;font-size:11px;line-height:1.25;padding:8px 2px;min-height:56px}
-#h>button i{display:block;width:auto;font-size:18px;margin-bottom:3px}
+#h button{position:relative;text-align:center;font-size:11px;line-height:1.25;padding:8px 2px;min-height:56px}
+#h button i{display:block;width:auto;font-size:18px;margin-bottom:3px}
 #h .nb{position:absolute;top:2px;right:6px;margin:0}
 main{padding-inline:16px}}
 @media(max-width:767px){
@@ -91,7 +91,7 @@ input,select,textarea{font-size:16px;min-height:48px}
 main{padding:60px 16px calc(96px + env(safe-area-inset-bottom,0px))}
 .isian form .p{justify-self:stretch;min-height:48px}
 .lengket{bottom:calc(64px + env(safe-area-inset-bottom,0px))}}
-@media(max-width:767px){#h>button{min-width:0;padding-inline:2px;white-space:normal}}
+@media(max-width:767px){#h button{min-width:0;padding-inline:2px;white-space:normal}}
 
 /* Langkah 2: pilih toko & identitas toko */
 #h b img{display:block;max-width:100%;height:auto}
