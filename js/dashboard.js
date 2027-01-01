@@ -214,6 +214,5 @@ function briefing(){
     ${baris('Target bulan ini',t.target?rp(t.target):'Belum diisi','target')}
     <div class="pg"><i style="width:${Math.min(100,(t.persen||0)*100)}%"></i></div><small>${persen(t.persen)}</small>
     ${baris('Pencapaian',rp(t.omzet||0))}${baris('Sisa target',sisaTeks(t),'sisa')}
-    ${t.target&&t.sisa?baris('Target harian',t.sisaHari?rp(t.perHari)+` <small>(${t.sisaHari} hari kerja)</small>`:'Tidak ada sisa hari kerja'):''}
     <p>${cta(t)}</p></div>`).join('')}</div>`;
 }
