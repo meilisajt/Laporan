@@ -92,7 +92,7 @@ function kelola(){
       return `<div class="c"><h2>${esc(u.nama)} <span class="tag">${t.length} dari 3 toko</span></h2>${t.map(r=>`<div class="baris"><span>${esc(toko(r.toko_kode))}</span>${on(()=>lepas(r,u.username),'<i class="fa-solid fa-xmark" aria-label="Lepas"></i>')}</div>`).join('')||'<p><small>Belum memegang toko.</small></p>'}
       ${t.length<3?`<div class="baris"><select data-tambah="${esc(u.username)}"><option value="">+ Tambah toko</option>${D.ringkas.filter(r=>!t.includes(r)).map(r=>`<option value="${r.toko_kode}">${esc(toko(r.toko_kode))}</option>`).join('')}</select></div>`:''}</div>`}).join('')}</div>`,
     Akun:()=>panel('Akun',on(()=>user(),'Tambah akun','p')+tbl(['Nama','Username','Role','Aktif',''],D.pengguna.map(u=>[esc(u.nama),esc(u.username),u.role,u.aktif,on(()=>user(u),'Ubah')+(u.role==='SALES'&&u.aktif==='YA'?' '+on(()=>resetPassword(u),'<i class="fa-solid fa-key"></i> Reset password'):'')]))),
-    Target:()=>`<div class="bar">${window.pemilihBulan?pemilihBulan(1):''}</div>`+panel('Target bulan '+D.bulan,tbl(['Toko','All Brand','JETE',''],D.capaian.map(c=>[esc(toko(c.toko_kode)),rb(c.target),rb(c.target_jete),on(()=>form('Target',[['target_all_brand','All Brand','rp',c.target],['target_jete','JETE','rp',c.target_jete]],'target',{toko_kode:c.toko_kode,bulan:D.bulan}),'Ubah')])))+trenTarget(),
+    Target:()=>`<div class="bar">${window.pemilihBulan?pemilihBulan(1):''}</div>`+kelolaTarget()+trenTarget(),
     'Aturan toko':kelolaLink,
     'Aturan sales':aturanSales,
     'Hari kerja':()=>kelolaHariKerja()+panel('Hari libur',PETUNJUK_LIBUR+on(()=>form('Tambah hari libur',[['tanggal','Tanggal','date'],['toko_kode','Berlaku untuk','select','SEMUA',[['SEMUA','Semua toko'],...opsiToko()]],['keterangan','Keterangan']],'libur'),'Tambah','p')+tbl(['Tanggal','Toko','Keterangan',''],D.libur.map(l=>[tg(l.tanggal),esc(toko(l.toko_kode)),esc(l.keterangan),on(()=>kirim('libur',{...l,hapus:true}),'Hapus')])))
@@ -263,6 +263,17 @@ document.addEventListener('touchstart',e=>{
 document.addEventListener('click',e=>{if(tampilTip){tampilTip=false;e.preventDefault();e.stopPropagation()}},true);
 
 /* target bulan ini dibanding bulan lalu, beserta realisasinya */
+/* target per toko: satu baris, diklik terbuka jadwal dan riwayat per bulan */
+const bukaTarget=new Set();
+function kelolaTarget(){
+  const ini=D.analitik.hari.slice(0,7),depan=KPI.geser(KPI.akhirBulan(ini),1).slice(0,7);
+  const isian=x=>[['target_all_brand','All Brand','rp',x.all],['target_jete','JETE','rp',x.jete]];
+  return panel('Target bulan '+D.bulan,'<p><small>Ketuk nama toko untuk melihat jadwal dan riwayat.</small></p>'+D.toko.map(t=>{
+    const k=t.toko_kode,semua=D.analitik.target.filter(x=>x.k===k),asli=semua.filter(y=>!y.ikut),cari=m=>semua.find(x=>x.bulan===m)||{all:0,jete:0},x=cari(D.bulan),nanti=asli.filter(y=>y.bulan>ini).length,ikut=y=>y.ikut?' <small>(ikut '+namaBulan(y.ikut)+')</small>':'';
+    const hapus=m=>{if(confirm(`Hapus target ${namaBulan(m)} untuk ${toko(k)}?`))kirim('target',{toko_kode:k,bulan:m,hapus:true})};
+    const baris=[...new Set([...asli.map(y=>y.bulan),ini,D.bulan])].sort().map(m=>{const y=cari(m);return [namaBulan(m)+ikut(y)+' '+(m===ini?'<span class="tag">Bulan ini</span>':m>ini?'<span class="tag">Terjadwal</span>':'<span class="tag abu">Lewat</span>'),y.all?rp(y.all):'Belum diisi',y.jete?rp(y.jete):'-',on(()=>form('Ubah target '+esc(toko(k))+', '+namaBulan(m),isian(y),'target',{toko_kode:k,bulan:m}),'Ubah')+(y.all&&!y.ikut?' '+on(()=>hapus(m),'Hapus'):'')]});
+    return `<details class="info" ${bukaTarget.has(k)?'open':''} ontoggle="bukaTarget[this.open?'add':'delete']('${esc(k)}')"><summary><b>${esc(toko(k))}</b><br><small>All Brand ${x.all?rp(x.all):'belum diisi'}, JETE ${x.jete?rp(x.jete):'-'}${ikut(x)}${nanti?`, ${nanti} jadwal mendatang`:''}</small></summary>${tbl(['Bulan','All Brand','JETE',''],baris)}<div class="bar">${on(()=>form('Jadwal target '+esc(toko(k)),[['bulan','Untuk bulan','month',depan],...isian(x)],'target',{toko_kode:k}),'Tambah jadwal','p')}</div></details>`}).join(''));
+}
 function trenTarget(){
   const A=D.analitik,lalu=KPI.geser(D.bulan+'-01',-1).slice(0,7);
   const sum=(a,k)=>{const x=a.filter(y=>y.k===k&&y.bulan===lalu);return x.length?x.reduce((t,y)=>t+y.angka,0):null};
