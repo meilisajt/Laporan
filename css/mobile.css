@@ -130,3 +130,10 @@ table.tkartu tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,
 }
 @media(hover:none){.tglk{min-width:44px;min-height:44px}}
 .lengket{z-index:2}
+
+/* split-screen (600–767px): semua menu tampil, tanpa tombol Lainnya */
+@media screen and (min-width:600px) and (max-width:767px){
+  #h .lainnya,#h.buka .lainnya{display:contents}
+  #h .lainnya button{position:relative;min-height:52px}
+  #h .menu{display:none}
+}
