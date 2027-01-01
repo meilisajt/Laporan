@@ -14,15 +14,15 @@ function pengingat(){
     const lalu=KPI.geser(ym+'-01',-1).slice(0,7);
     [lalu,ym].forEach(b=>KPI.minggu(b).forEach(m=>{
       const sejak=KPI.geser(m.sampai,-2);if(hari<sejak)return;
-      [['All Brand',A.admin],['JETE',A.jeteMinggu||[]]].forEach(([nama,sumber])=>{
-        const kosong=D.toko.filter(t=>!sumber.some(x=>x.k===t.toko_kode&&x.bulan===b&&x.periode==='M'+m.w));
+      [['All Brand',A.admin,t=>!tokoMono(t)],['JETE',A.jeteMinggu||[],t=>!tokoMono(t)],['Monobrand',A.admin,tokoMono]].forEach(([nama,sumber,masuk])=>{
+        const kosong=D.toko.filter(masuk).filter(t=>!sumber.some(x=>x.k===t.toko_kode&&x.bulan===b&&x.periode==='M'+m.w));
         if(kosong.length)tambah(`rk|${b}|${m.w}|${nama}`,sejak,`${nama} minggu ${m.w} ${namaBulan(b)} belum diisi`,`${kosong.length} toko, batas ${tg(m.sampai)}`,
-          ()=>{periodeR='M'+m.w;tab='Rekonsiliasi';bulan===b?render():gantiBulan(b)})});
+          ()=>{periodeR='M'+m.w;kelompok=nama==='Monobrand'?'MONO':'ALL';brandPilih='';tab='Rekonsiliasi';bulan===b?render():gantiBulan(b)})});
     }));
     const depan=KPI.geser(KPI.akhirBulan(ym),1).slice(0,7);
     [ym,depan].forEach(b=>{
       const sejak=KPI.geser(b+'-01',-2);if(hari<sejak)return;
-      const kosong=D.toko.filter(t=>!A.target.some(x=>x.k===t.toko_kode&&x.bulan===b&&x.all&&x.jete));
+      const kosong=D.toko.filter(t=>!A.target.some(x=>x.k===t.toko_kode&&x.bulan===b&&x.all&&(x.jete||tokoMono(t))));
       if(kosong.length)tambah('tg|'+b,sejak,`Target ${namaBulan(b)} belum lengkap`,`${kosong.length} toko`,()=>{tab='Kelola';sub='Target';bulan===b?render():gantiBulan(b)});
     });
   }
@@ -31,7 +31,7 @@ function pengingat(){
     if(!x.perluPengajuan&&sisa>2)return;
     tambah(`lp|${k}|${x.tanggal}|${x.perluPengajuan?'lewat':'h2'}`,x.tanggal,`Laporan ${tg(x.tanggal)} belum diisi`,
       `${toko(k)} · ${x.perluPengajuan?'lewat batas, perlu pengajuan':'sisa '+Math.max(0,sisa)+' hari kerja'}`,
-      ()=>{if(!admin())return susulan(x);saring.toko=k;tab='Dashboard';bulan===x.tanggal.slice(0,7)?render():gantiBulan(x.tanggal.slice(0,7))});
+      ()=>{if(!admin())return susulan(x);saring.toko=k;kelompok=tokoMono(cariToko(k))?'MONO':'ALL';brandPilih='';tab='Dashboard';bulan===x.tanggal.slice(0,7)?render():gantiBulan(x.tanggal.slice(0,7))});
   });
   return r;
 }

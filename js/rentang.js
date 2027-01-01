@@ -92,9 +92,9 @@ window.pemilihBulan=maju=>pemilih(filterBulan(maju));
 window.pemilihMinggu=()=>pemilih(filterMinggu());
 window.pemilihLog=()=>pemilih(filterLog());
 function barisFilter(tambahan=''){
-  const pilihTanggal=pemilih(filterUtama()),x=F.kini(),nama=D.toko.find(t=>t.toko_kode===saring.toko)?.nama_toko||'Semua toko';
+  const pilihTanggal=pemilih(filterUtama()),x=F.kini(),nama=tokoTampil().find(t=>t.toko_kode===saring.toko)?.nama_toko||'Semua toko';
   return lipat('filter','Filter',`${ik('filter')}<span><b>${x.nama} · ${esc(nama)}</b><small>${teksRentang(x.dari,x.sampai)}</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>`,`${pilihTanggal}
-  <select data-saring="toko" aria-label="Nama toko"><option value="">Semua toko</option>${D.toko.map(t=>`<option value="${esc(t.toko_kode)}" ${t.toko_kode===saring.toko?'selected':''}>${esc(t.nama_toko)}</option>`).join('')}</select>${typeof tambahan==='string'?tambahan:''}`);
+  <select data-saring="toko" aria-label="Nama toko"><option value="">Semua toko</option>${(diCek()?D.toko:tokoTampil()).map(t=>`<option value="${esc(t.toko_kode)}" ${t.toko_kode===saring.toko?'selected':''}>${esc(t.nama_toko)}</option>`).join('')}</select>${typeof tambahan==='string'?tambahan:''}`);
 }
 window.barisFilterCek=barisFilter;
 const gambarPanel=()=>{const w=$('#fpw');if(w)w.innerHTML=terbuka?panelFilter():''};
@@ -141,23 +141,24 @@ function dashRentang(){
   const {dari,sampai,ids,minggu,baris,r,isi,leng,dasar,jete,all,it,roas,hari,harian}=hitung();
   setTimeout(()=>batang('gr',hari.map(tgPendek),harian,jt,false,i=>dialog('Input sales '+tg(hari[i]),tabelHarian(ids,hari[i],hari[i]))));
   const kartu=[['Omzet All Brand',r.length||isi?jt(all):'-','Admin, sisanya input sales'],['Omzet JETE',leng?jt(jete):'-','Minggu yang lengkap'],['Omzet non-JETE',leng?jt(dasar-jete):'-','All Brand − JETE'],['Porsi JETE',dasar?pc(jete/dasar):'-','JETE ÷ All Brand'],
-    ['Total order',rb(total(r,l=>l.order)),'Input sales'],['Pengunjung',rb(total(r,l=>l.pengunjung)),'Input sales'],['Biaya iklan',jt(total(r,l=>l.iklan)),'Input sales'],['ROAS',roas(all,it),'All Brand ÷ biaya iklan']];
-  return `<h1>Laporan Rentang Tanggal</h1><small>${tg(dari)} sampai ${tg(sampai)}</small>
-  ${barisFilter()}${tombolLaporan()}
+    ['Total order',rb(total(r,l=>l.order)),'Input sales'],['Pengunjung',rb(total(r,l=>l.pengunjung)),'Input sales'],['Biaya iklan',jt(total(r,l=>l.iklan)),'Input sales'],['ROAS',roas(all,it),'Pencapaian ÷ biaya iklan']].filter(x=>!isMono()||!/JETE|Porsi/.test(x[0]));
+  if(isMono())kartu[0][0]='Omzet '+(brandPilih||'Monobrand');
+  return `<h1>Laporan Rentang Tanggal${adaMono()?' · '+namaKelompok():''}</h1><small>${tg(dari)} sampai ${tg(sampai)}</small>
+  ${pilihKelompok()}${barisFilter()}${tombolLaporan()}
   <div class="g" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">${kartu.map(([l,v,k])=>`<div class="c angka" title="${k}"><small>${l}</small><b>${v}</b><small>${k}</small></div>`).join('')}</div>
   <p class="catatan">Angka admin dipakai untuk minggu yang <b>seluruh tanggalnya</b> ada di rentang; selebihnya memakai input sales. JETE hanya dari minggu utuh (${minggu.length} minggu). Order, pengunjung, dan iklan dihitung tepat sesuai tanggal.</p>
   <div class="c"><h2>Omzet bersih harian <small>(input sales)</small></h2><div class="ch"><canvas id="gr"></canvas></div></div>
-  <h2 class="seksi">Per toko</h2><div class="c">${tbl(['Toko','All Brand','JETE','Input sales','Order','Pengunjung','Biaya iklan','ROAS'],baris.map(x=>[esc(toko(x.k)),x.ada?rp(x.capai):'-',x.lengkap?rp(x.jete):'-',rp(total(x.r,omzetNet)),rb(total(x.r,l=>l.order)),rb(total(x.r,l=>l.pengunjung)),rp(total(x.r,l=>l.iklan)),roas(x.capai,total(x.r,l=>l.iklan))]))}</div>`;
+  <h2 class="seksi">Per toko</h2><div class="c">${tbl(['Toko',isMono()?'Omzet':'All Brand',...(isMono()?[]:['JETE']),'Input sales','Order','Pengunjung','Biaya iklan','ROAS'],baris.map(x=>[esc(toko(x.k)),x.ada?rp(x.capai):'-',...(isMono()?[]:[x.lengkap?rp(x.jete):'-']),rp(total(x.r,omzetNet)),rb(total(x.r,l=>l.order)),rb(total(x.r,l=>l.pengunjung)),rp(total(x.r,l=>l.iklan)),roas(x.capai,total(x.r,l=>l.iklan))]))}</div>`;
 }
 halaman.Dashboard[1]=()=>mode==='rentang'?dashRentang():dashboard().replace(/<div class="bar saring">[\s\S]*?<\/div>/,()=>barisFilter());
 const snapAsli=snapshot;
 snapshot=function(){
   if(mode!=='rentang')return snapAsli();
   const h=hitung(),t=(judul,kolom,tipe,baris)=>({judul,kolom,tipe,baris}),jml_=f=>total(h.r,f);
-  return {judul:'Laporan Rentang Tanggal',periode:tg(h.dari)+' sampai '+tg(h.sampai),filter:'Toko: '+(h.ids.length===1?toko(h.ids[0]):'semua'),dibuat:new Date().toLocaleString('id-ID'),nama:'Laporan_'+h.dari+'_'+h.sampai,
+  return tanpaJete({judul:'Laporan Rentang Tanggal',periode:tg(h.dari)+' sampai '+tg(h.sampai),filter:(adaMono()?namaKelompok()+' | ':'')+'Toko: '+(h.ids.length===1?toko(h.ids[0]):'semua'),dibuat:new Date().toLocaleString('id-ID'),nama:'Laporan_'+h.dari+'_'+h.sampai,
     grafik:[{judul:'Omzet bersih harian (input sales)',jenis:'bar',label:h.hari.map(tgPendek),seri:[['Omzet',h.harian]]}],
     tabel:[t('Ringkasan',['Angka','Nilai'],['s','x'],[['Omzet All Brand',h.r.length||h.isi?h.all:null,'rp'],['Omzet JETE',h.leng?h.jete:null,'rp'],['Omzet non-JETE',h.leng?h.dasar-h.jete:null,'rp'],['Porsi JETE',h.dasar?h.jete/h.dasar:null,'pc'],['Total order',jml_(l=>l.order),'n'],['Pengunjung',jml_(l=>l.pengunjung),'n'],['Biaya iklan',jml_(l=>l.iklan),'rp'],['ROAS',h.it?h.all/h.it:null,'x1']]),
-      t('Per toko',['Toko','All Brand','JETE','Input sales','Order','Pengunjung','Biaya iklan'],['s','rp','rp','rp','n','n','rp'],h.baris.map(x=>[toko(x.k),x.ada?x.capai:null,x.lengkap?x.jete:null,total(x.r,omzetNet),total(x.r,l=>l.order),total(x.r,l=>l.pengunjung),total(x.r,l=>l.iklan)]))]};
+      t('Per toko',['Toko','All Brand','JETE','Input sales','Order','Pengunjung','Biaya iklan'],['s','rp','rp','rp','n','n','rp'],h.baris.map(x=>[toko(x.k),x.ada?x.capai:null,x.lengkap?x.jete:null,total(x.r,omzetNet),total(x.r,l=>l.order),total(x.r,l=>l.pengunjung),total(x.r,l=>l.iklan)]))]});
 };
 
 /* klik di luar popup = tertutup (dialog rincian dan menu Lainnya) */

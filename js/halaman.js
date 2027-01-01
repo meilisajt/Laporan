@@ -38,22 +38,26 @@ const PETUNJUK_LIBUR=`<div class="info"><b>Petunjuk</b><ul>
 </ul></div>`;
 function rekonsiliasi(){
   const w=+periodeR[1],tol=D.analitik.toleransi,ym=D.bulan;
+  const ids=new Set(tokoTampil().map(t=>t.toko_kode)),mono=isMono(),rekap=D.rekap.filter(r=>ids.has(r.toko_kode));
+  const lengkap=(r,n)=>r.minggu[n-1].admin!==null&&(mono||r.minggu[n-1].jete!==null);
   const rentangM=n=>`tgl ${7*n-6}-${n===4?+KPI.akhirBulan(ym).slice(8):7*n}`;
   const isiBox=(r,kolom,v,label)=>`<input data-rp data-k="${r.toko_kode}" data-f="${kolom}" data-awal="${v}" value="${v===''?'':ribuan(v)}" inputmode="numeric" placeholder="0" aria-label="${label} ${esc(toko(r.toko_kode))}" style="width:100%;min-width:130px;text-align:right">`;
   setTimeout(()=>{
     const box=[...document.querySelectorAll('input[data-f]')],angkaDari=i=>{const v=i.value.replace(/[^\d-]/g,'');return v===''?null:+v};
     const hitung=()=>{let n=0,salah=0,all=0,jete=0,nonJ=0,dasar=0,isiA=0,isiJ=0;
       box.forEach(i=>{const u=i.value.replace(/[^\d-]/g,'')!==i.dataset.awal;n+=u;i.style.borderColor=u?'#bf2025':'';i.style.background=u?'#fff7f7':''});
-      D.rekap.forEach(r=>{const k=r.toko_kode,el=x=>$(`[data-${x}="${k}"]`);
-        const a=angkaDari($(`input[data-k="${k}"][data-f="angka_admin"]`)),j=angkaDari($(`input[data-k="${k}"][data-f="angka_jete"]`)),lebih=a!==null&&j!==null&&j>a;
+      rekap.forEach(r=>{const k=r.toko_kode,el=x=>$(`[data-${x}="${k}"]`);
+        const a=angkaDari($(`input[data-k="${k}"][data-f="angka_admin"]`)),j=mono?null:angkaDari($(`input[data-k="${k}"][data-f="angka_jete"]`)),lebih=a!==null&&j!==null&&j>a;
         if(a!==null){all+=a;isiA++} if(j!==null){jete+=j;isiJ++} if(a!==null&&j!==null){nonJ+=a-j;dasar+=a} salah+=lebih;
-        el('non').textContent=a===null||j===null?'-':rp(a-j);
-        el('porsi').textContent=a&&j!==null?pc(j/a):'-';
+        if(!mono){el('non').textContent=a===null||j===null?'-':rp(a-j);
+        el('porsi').textContent=a&&j!==null?pc(j/a):'-'}
+        if(mono&&a!==null)dasar+=r.minggu[w-1].sales;
         const x=a===null?null:a-r.minggu[w-1].sales,cocok=x!==null&&Math.abs(x)<=tol*Math.abs(a),st=el('status');
         st.innerHTML=lebih?'<span class="beda">JETE melebihi All Brand</span>':x===null?'<span class="tag abu">Belum diisi</span>':`<span class="${cocok?'ok':'beda'}">${cocok?'Cocok':'Selisih'} ${rp(x)}</span>`});
-      $('#sAll').textContent=isiA?rp(all):'-';$('#sJete').textContent=isiJ?rp(jete):'-';
-      $('#sNon').textContent=dasar?rp(nonJ):'-';$('#sPorsi').textContent=dasar?pc((dasar-nonJ)/dasar):'-';
-      $('#sIsi').textContent=`All Brand ${isiA}/${D.rekap.length} toko · JETE ${isiJ}/${D.rekap.length} toko`;
+      $('#sAll').textContent=isiA?rp(all):'-';
+      if(mono){$('#sSales').textContent=rp(rekap.reduce((t,r)=>t+r.minggu[w-1].sales,0));$('#sSelisih').textContent=isiA?rp(all-dasar):'-'}
+      else{$('#sJete').textContent=isiJ?rp(jete):'-';$('#sNon').textContent=dasar?rp(nonJ):'-';$('#sPorsi').textContent=dasar?pc((dasar-nonJ)/dasar):'-'}
+      $('#sIsi').textContent=mono?`Sudah dikoreksi ${isiA}/${rekap.length} toko`:`All Brand ${isiA}/${rekap.length} toko · JETE ${isiJ}/${rekap.length} toko`;
       $('#simpan').textContent=`Simpan rekonsiliasi (${n})`;$('#simpan').disabled=!n||!!salah};
     box.forEach(i=>{const kol=box.filter(x=>x.dataset.f===i.dataset.f),k=kol.indexOf(i);
       i.oninput=()=>setTimeout(hitung);
@@ -63,20 +67,24 @@ function rekonsiliasi(){
     $('#simpan').onclick=()=>{const isian={};
       box.filter(i=>i.value.replace(/[^\d-]/g,'')!==i.dataset.awal).forEach(i=>(isian[i.dataset.k]=isian[i.dataset.k]||{toko_kode:i.dataset.k})[i.dataset.f]=i.value);
       kirim('rekonMassal',{bulan:D.bulan,periode:periodeR,isian:Object.values(isian)})};
+    $('#salinSales').onclick=()=>{rekap.forEach(r=>{const i=$(`input[data-k="${r.toko_kode}"][data-f="angka_admin"]`),s=r.minggu[w-1].sales;if(i.value===''&&s)i.value=ribuan(s)});hitung()};
     hitung();
   });
   const kartu=(id,l,ket)=>`<div class="c angka"><small>${ikonJudul(l)}${l}</small><b id="${id}">-</b><small>${ket}</small></div>`;
-  const tab=[1,2,3,4].map(n=>{const x=D.rekap.filter(r=>r.minggu[n-1].admin!==null&&r.minggu[n-1].jete!==null).length;
-    return on(()=>{if($('#simpan').disabled||confirm('Perubahan belum disimpan. Pindah minggu?')){periodeR='M'+n;render()}},`Minggu ${n}<small class="hint" style="color:inherit">${rentangM(n)} · ${x}/${D.rekap.length} lengkap</small>`,n===w?'on':'')}).join('');
-  return `<h1>Rekonsiliasi</h1><div class="bar">${window.pemilihMinggu?pemilihMinggu():''}${tab}</div>
-  <div class="info"><b>Cara isi:</b> isi All Brand (angka sistem) dan JETE per toko, 1 kali tiap minggu. Enter pindah ke toko berikutnya, satu kolom Excel bisa langsung ditempel. Non-JETE = All Brand − JETE. Porsi = JETE ÷ All Brand. Cocok bila selisih All Brand dengan input sales maksimal ${pc(tol)}.</div>
-  <div class="g">${kartu('sAll','Omset All Brand',`Total minggu ${w}`)}${kartu('sJete','Omset JETE',`Total minggu ${w}`)}${kartu('sNon','Omset non-JETE','All Brand − JETE')}${kartu('sPorsi','Porsi JETE','JETE ÷ All Brand')}</div>
+  const tabMinggu=[1,2,3,4].map(n=>{const x=rekap.filter(r=>lengkap(r,n)).length;
+    return on(()=>{if($('#simpan').disabled||confirm('Perubahan belum disimpan. Pindah minggu?')){periodeR='M'+n;render()}},`Minggu ${n}<small class="hint" style="color:inherit">${rentangM(n)} · ${x}/${rekap.length} lengkap</small>`,n===w?'on':'')}).join('');
+  return `<h1>Rekonsiliasi</h1>${pilihKelompok()}<div class="bar">${window.pemilihMinggu?pemilihMinggu():''}${tabMinggu}</div>
+  <div class="info"><b>Cara isi:</b> ${mono?'isi angka sistem brand toko, 1 kali tiap minggu.':'isi All Brand (angka sistem) dan JETE per toko, 1 kali tiap minggu.'} Enter pindah ke toko berikutnya, satu kolom Excel bisa langsung ditempel. Kolom yang kosong memakai input sales di dashboard.${mono?'':' Non-JETE = All Brand − JETE. Porsi = JETE ÷ All Brand.'} Cocok bila selisih dengan input sales maksimal ${pc(tol)}.</div>
+  <div class="g">${mono?kartu('sAll','Omzet koreksi admin',`Total minggu ${w}`)+kartu('sSales','Omzet input sales',`Total minggu ${w}`)+kartu('sSelisih','Selisih omzet','Admin − sales, toko yang sudah diisi')
+    :kartu('sAll','Omset All Brand',`Total minggu ${w}`)+kartu('sJete','Omset JETE',`Total minggu ${w}`)+kartu('sNon','Omset non-JETE','All Brand − JETE')+kartu('sPorsi','Porsi JETE','JETE ÷ All Brand')}</div>
   <p><small id="sIsi"></small></p>
-  <div class="c">${tbl(['Toko','Input sales','All Brand','JETE','Non-JETE','Porsi JETE','Status'],D.rekap.map(r=>{const m=r.minggu[w-1],k=r.toko_kode,out=x=>`<span data-${x}="${k}"></span>`;
-    return [`<b>${esc(toko(k))}</b>`,rp(m.sales),isiBox(r,'angka_admin',m.admin??'','All Brand'),isiBox(r,'angka_jete',m.jete??'','JETE'),out('non'),out('porsi'),out('status')]}))}</div>
+  <p><button type="button" id="salinSales">Isi kolom ${mono?'':'All Brand '}yang kosong dengan input sales</button></p>
+  <div class="c">${tbl(mono?['Toko','Brand','Input sales','Angka admin','Status']:['Toko','Input sales','All Brand','JETE','Non-JETE','Porsi JETE','Status'],rekap.map(r=>{const m=r.minggu[w-1],k=r.toko_kode,out=x=>`<span data-${x}="${k}"></span>`,nama=`<b>${esc(toko(k))}</b>`,all=isiBox(r,'angka_admin',m.admin??'',mono?'Angka admin':'All Brand');
+    return mono?[nama,esc(cariToko(k)?.brand),rp(m.sales),all,out('status')]:[nama,rp(m.sales),all,isiBox(r,'angka_jete',m.jete??'','JETE'),out('non'),out('porsi'),out('status')]}))}</div>
   <div class="lengket"><button id="simpan" class="p"></button></div>
-  <h2 class="seksi">Rekap sebulan</h2><div class="c">${tbl(['Toko',...[1,2,3,4].map(n=>'M'+n+' (All / JETE)'),'Total All Brand','Total JETE','Target JETE'],D.rekap.map(r=>{const c=D.capaian.find(x=>x.toko_kode===r.toko_kode)||{};
-    return [esc(toko(r.toko_kode)),...r.minggu.map(m=>`${m.admin===null?'-':rb(m.admin)}<br><small>${m.jete===null?'-':rb(m.jete)}</small>`),rp(r.posisi),rp(r.posisi_jete),rp(c.target_jete||0)]}))}</div>`;
+  <h2 class="seksi">Rekap sebulan</h2><div class="c">${tbl(mono?['Toko',...[1,2,3,4].map(n=>'M'+n),'Total','Target']:['Toko',...[1,2,3,4].map(n=>'M'+n+' (All / JETE)'),'Total All Brand','Total JETE','Target JETE'],rekap.map(r=>{const c=D.capaian.find(x=>x.toko_kode===r.toko_kode)||{};
+    return mono?[esc(toko(r.toko_kode)),...r.minggu.map(m=>m.admin===null?'-':rb(m.admin)),rp(r.posisi),rp(c.target||0)]
+      :[esc(toko(r.toko_kode)),...r.minggu.map(m=>`${m.admin===null?'-':rb(m.admin)}<br><small>${m.jete===null?'-':rb(m.jete)}</small>`),rp(r.posisi),rp(r.posisi_jete),rp(c.target_jete||0)]}))}</div>`;
 }
 async function kirim(a,d){try{await call(a,d)}catch(e){pesan(e.message,1)}render()}
 const namaUser=n=>(D.pengguna?.find(u=>u.username===n)||{nama:n}).nama;
@@ -89,16 +97,17 @@ function kelola(){
   const isi={
     'Toko & Sales':()=>`<p><small>Perubahan langsung tersimpan.</small></p><div class="g">${D.ringkas.map(r=>`<div class="c"><b>${esc(toko(r.toko_kode))}</b>${r.sales.map(n=>`<div class="baris">${pilih(r,n)}${on(()=>lepas(r,n),'<i class="fa-solid fa-trash"></i> Hapus')}</div>`).join('')}<div class="baris">${pilih(r,'')}</div></div>`).join('')}</div>`,
     'Per sales':()=>`<div class="g">${sales.map(u=>{const t=D.ringkas.filter(r=>r.sales.includes(u.username));
-      return `<div class="c"><h2>${esc(u.nama)} <span class="tag">${t.length} dari 3 toko</span></h2>${t.map(r=>`<div class="baris"><span>${esc(toko(r.toko_kode))}</span>${on(()=>lepas(r,u.username),'<i class="fa-solid fa-xmark" aria-label="Lepas"></i>')}</div>`).join('')||'<p><small>Belum memegang toko.</small></p>'}
-      ${t.length<3?`<div class="baris"><select data-tambah="${esc(u.username)}"><option value="">+ Tambah toko</option>${D.ringkas.filter(r=>!t.includes(r)).map(r=>`<option value="${r.toko_kode}">${esc(toko(r.toko_kode))}</option>`).join('')}</select></div>`:''}</div>`}).join('')}</div>`,
+      return `<div class="c"><h2>${esc(u.nama)} <span class="tag">${t.length} dari ${D.maks_toko||3} toko</span></h2>${t.map(r=>`<div class="baris"><span>${esc(toko(r.toko_kode))}</span>${on(()=>lepas(r,u.username),'<i class="fa-solid fa-xmark" aria-label="Lepas"></i>')}</div>`).join('')||'<p><small>Belum memegang toko.</small></p>'}
+      ${t.length<(D.maks_toko||3)?`<div class="baris"><select data-tambah="${esc(u.username)}"><option value="">+ Tambah toko</option>${D.ringkas.filter(r=>!t.includes(r)).map(r=>`<option value="${r.toko_kode}">${esc(toko(r.toko_kode))}</option>`).join('')}</select></div>`:''}</div>`}).join('')}</div>`,
     Akun:()=>panel('Akun',on(()=>user(),'Tambah akun','p')+tbl(['Nama','Username','Role','Aktif',''],D.pengguna.map(u=>[esc(u.nama),esc(u.username),u.role,u.aktif,on(()=>user(u),'Ubah')+(u.role==='SALES'&&u.aktif==='YA'?' '+on(()=>resetPassword(u),'<i class="fa-solid fa-key"></i> Reset password'):'')]))),
+    'Daftar toko':kelolaToko,
     Target:()=>`<div class="bar">${window.pemilihBulan?pemilihBulan(1):''}</div>`+kelolaTarget()+trenTarget(),
     'Aturan toko':kelolaLink,
     'Aturan sales':aturanSales,
     'Hari kerja':()=>kelolaHariKerja()+panel('Hari libur',PETUNJUK_LIBUR+on(()=>form('Tambah hari libur',[['tanggal','Tanggal','date'],['toko_kode','Berlaku untuk','select','SEMUA',[['SEMUA','Semua toko'],...opsiToko()]],['keterangan','Keterangan']],'libur'),'Tambah','p')+tbl(['Tanggal','Toko','Keterangan',''],D.libur.map(l=>[tg(l.tanggal),esc(toko(l.toko_kode)),esc(l.keterangan),on(()=>kirim('libur',{...l,hapus:true}),'Hapus')])))
   };
   if(!isi[sub])sub={'Hari libur':'Hari kerja','Aturan laporan':'Aturan toko'}[sub]||'Toko & Sales';  // nama tab lama yang tersimpan
-  const grup={Toko:['Toko & Sales','Target','Aturan toko'],Sales:['Per sales','Akun','Aturan sales'],'Hari kerja':['Hari kerja']};
+  const grup={Toko:['Daftar toko','Toko & Sales','Target','Aturan toko'],Sales:['Per sales','Akun','Aturan sales'],'Hari kerja':['Hari kerja']};
   const aktif=Object.keys(grup).find(g=>grup[g].includes(sub));
   const bar=(daftar,pilih,buka)=>`<div class="bar">${daftar.map(k=>on(()=>{sub=buka(k);render()},k,k===pilih?'on':'')).join('')}</div>`;
   return `<h1>Kelola</h1>${bar(Object.keys(grup),aktif,g=>grup[g][0])}${grup[aktif].length>1?bar(grup[aktif],sub,k=>k):''}${isi[sub]()}`;
@@ -267,18 +276,18 @@ document.addEventListener('click',e=>{if(tampilTip){tampilTip=false;e.preventDef
 const bukaTarget=new Set();
 function kelolaTarget(){
   const ini=D.analitik.hari.slice(0,7),depan=KPI.geser(KPI.akhirBulan(ini),1).slice(0,7);
-  const isian=x=>[['target_all_brand','All Brand','rp',x.all],['target_jete','JETE','rp',x.jete]];
+  const isian=(x,mono)=>mono?[['target_all_brand','Target','rp',x.all]]:[['target_all_brand','All Brand','rp',x.all],['target_jete','JETE','rp',x.jete]];
   return panel('Target bulan '+D.bulan,'<p><small>Ketuk nama toko untuk melihat jadwal dan riwayat.</small></p>'+D.toko.map(t=>{
     const k=t.toko_kode,semua=D.analitik.target.filter(x=>x.k===k),asli=semua.filter(y=>!y.ikut),cari=m=>semua.find(x=>x.bulan===m)||{all:0,jete:0},x=cari(D.bulan),nanti=asli.filter(y=>y.bulan>ini).length,ikut=y=>y.ikut?' <small>(ikut '+namaBulan(y.ikut)+')</small>':'';
     const hapus=m=>{if(confirm(`Hapus target ${namaBulan(m)} untuk ${toko(k)}?`))kirim('target',{toko_kode:k,bulan:m,hapus:true})};
-    const baris=[...new Set([...asli.map(y=>y.bulan),ini,D.bulan])].sort().map(m=>{const y=cari(m);return [namaBulan(m)+ikut(y)+' '+(m===ini?'<span class="tag">Bulan ini</span>':m>ini?'<span class="tag">Terjadwal</span>':'<span class="tag abu">Lewat</span>'),y.all?rp(y.all):'Belum diisi',y.jete?rp(y.jete):'-',on(()=>form('Ubah target '+esc(toko(k))+', '+namaBulan(m),isian(y),'target',{toko_kode:k,bulan:m}),'Ubah')+(y.all&&!y.ikut?' '+on(()=>hapus(m),'Hapus'):'')]});
-    return `<details class="info" ${bukaTarget.has(k)?'open':''} ontoggle="bukaTarget[this.open?'add':'delete']('${esc(k)}')"><summary><b>${esc(toko(k))}</b><br><small>All Brand ${x.all?rp(x.all):'belum diisi'}, JETE ${x.jete?rp(x.jete):'-'}${ikut(x)}${nanti?`, ${nanti} jadwal mendatang`:''}</small></summary>${tbl(['Bulan','All Brand','JETE',''],baris)}<div class="bar">${on(()=>form('Jadwal target '+esc(toko(k)),[['bulan','Untuk bulan','month',depan],...isian(x)],'target',{toko_kode:k}),'Tambah jadwal','p')}</div></details>`}).join(''));
+    const baris=[...new Set([...asli.map(y=>y.bulan),ini,D.bulan])].sort().map(m=>{const y=cari(m);return [namaBulan(m)+ikut(y)+' '+(m===ini?'<span class="tag">Bulan ini</span>':m>ini?'<span class="tag">Terjadwal</span>':'<span class="tag abu">Lewat</span>'),y.all?rp(y.all):'Belum diisi',...(tokoMono(t)?[]:[y.jete?rp(y.jete):'-']),on(()=>form('Ubah target '+esc(toko(k))+', '+namaBulan(m),isian(y,tokoMono(t)),'target',{toko_kode:k,bulan:m}),'Ubah')+(y.all&&!y.ikut?' '+on(()=>hapus(m),'Hapus'):'')]});
+    return `<details class="info" ${bukaTarget.has(k)?'open':''} ontoggle="bukaTarget[this.open?'add':'delete']('${esc(k)}')"><summary><b>${esc(toko(k))}</b><br><small>${tokoMono(t)?esc(t.brand)+':':'All Brand'} ${x.all?rp(x.all):'belum diisi'}${tokoMono(t)?'':', JETE '+(x.jete?rp(x.jete):'-')}${ikut(x)}${nanti?`, ${nanti} jadwal mendatang`:''}</small></summary>${tbl(tokoMono(t)?['Bulan','Target '+esc(t.brand),'']:['Bulan','All Brand','JETE',''],baris)}<div class="bar">${on(()=>form('Jadwal target '+esc(toko(k)),[['bulan','Untuk bulan','month',depan],...isian(x,tokoMono(t))],'target',{toko_kode:k}),'Tambah jadwal','p')}</div></details>`}).join(''));
 }
 function trenTarget(){
   const A=D.analitik,lalu=KPI.geser(D.bulan+'-01',-1).slice(0,7);
   const sum=(a,k)=>{const x=a.filter(y=>y.k===k&&y.bulan===lalu);return x.length?x.reduce((t,y)=>t+y.angka,0):null};
   const ubah=(v,l)=>!v||!l?'-':`<span class="${v<l?'beda':'ok'}">${v<l?ik('trending-down'):ik('trending-up')} ${pc(Math.abs(v-l)/l)}</span>`;
-  return panel('Dibanding '+namaBulan(lalu),['all','jete'].map(j=>`<h3>${j==='all'?'All Brand':'JETE'}</h3>`+tbl(['Toko','Target lalu','Realisasi lalu','Capaian lalu','Target bulan ini','Perubahan target'],D.toko.map(t=>{
+  return panel('Dibanding '+namaBulan(lalu),['all','jete'].map(j=>`<h3>${j==='all'?(adaMono()?'Semua toko':'All Brand'):'JETE (toko All Brand)'}</h3>`+tbl(['Toko','Target lalu','Realisasi lalu','Capaian lalu','Target bulan ini','Perubahan target'],D.toko.filter(t=>j==='all'||!tokoMono(t)).map(t=>{
     const k=t.toko_kode,g=b=>(A.target.find(x=>x.k===k&&x.bulan===b)||{})[j]||0,l=g(lalu),r=sum(j==='all'?A.admin:A.jeteMinggu||[],k);
     return [esc(toko(k)),l?rp(l):'-',r===null?'-':rp(r),r===null||!l?'-':pc(r/l),g(D.bulan)?rp(g(D.bulan)):'Belum diisi',ubah(g(D.bulan),l)]}))).join(''));
 }

@@ -11,8 +11,19 @@ function snapshot(){
       :{judul:'Omzet bersih per minggu',jenis:'bar',label:R.perMinggu.map(m=>'Minggu '+m.w),seri:[['Omzet',R.perMinggu.map(m=>m.omzet)]]},
     {judul:'Tren input sales: periode ini dan sebelumnya',jenis:'line',label:T.a.map(x=>tgPendek(x.t)),seri:[['Periode ini',T.a.map(x=>x.ada?x.omzet:null)],['Sebelumnya',T.a.map((_,i)=>T.b[i]?.ada?T.b[i].omzet:null)]]},
     ...(w?[{judul:'Capaian target bulan sampai minggu '+w+' (%)',jenis:'bar',datar:true,label:R.toko.map(x=>toko(x.k)),seri:[['Capaian',R.toko.map(x=>{const p=KPI.setelahMinggu(D.analitik,x,ym,w).persen;return p===null?null:Math.round(p*100)})]]}]:[])];
-  return {grafik,judul:M.judul,periode:M.periode,filter:'Toko: '+(M.ids.length===1?toko(M.ids[0]):'semua'),dibuat:new Date().toLocaleString('id-ID'),
-    nama:(w?'Laporan_Mingguan_'+ym+'_M'+w:'Laporan_Bulanan_'+ym),tabel};
+  return tanpaJete({grafik,judul:M.judul,periode:M.periode,filter:(adaMono()?namaKelompok()+' | ':'')+'Toko: '+(M.ids.length===1?toko(M.ids[0]):'semua'),dibuat:new Date().toLocaleString('id-ID'),
+    nama:(w?'Laporan_Mingguan_'+ym+'_M'+w:'Laporan_Bulanan_'+ym),tabel});
+}
+/* ekspor monobrand: tanpa baris dan kolom JETE */
+function tanpaJete(S){
+  if(!isMono())return S;
+  S.nama+='_Monobrand'+(brandPilih?'_'+brandPilih.replace(/\W+/g,'-'):'');
+  S.tabel.forEach(t=>{
+    if(t.judul==='Ringkasan'){t.baris=t.baris.filter(r=>!/JETE/.test(r[0]));t.baris[0][0]='Omzet '+(brandPilih||'Monobrand')}
+    const buang=t.kolom.indexOf('JETE');
+    if(buang>=0){[t.kolom,t.tipe,...t.baris].forEach(a=>a.splice(buang,1));t.kolom[1]='Omzet'}
+  });
+  return S;
 }
 const tampilNilai=(v,tipe)=>v===null||v===undefined?'-':tipe==='rp'?rp(Math.round(v)):tipe==='pc'?pc(v):tipe==='x1'?v.toFixed(1):tipe==='n'?rb(v):String(v);
 const sel_=(tb,r,i)=>tampilNilai(r[i],tb.tipe[i]==='x'?r[2]:tb.tipe[i]);
