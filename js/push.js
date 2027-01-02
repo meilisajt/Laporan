@@ -49,5 +49,5 @@ if(pushDidukung){
     const s=simpananPush();
     if(s&&Notification.permission==='granted')(s.u===D.user.username?daftarkanPush():lepasPush()).catch(e=>console.warn('push:',e.message));
   };
-  addEventListener('load',()=>{if(location.hash){bukaPush(location.hash.slice(1));history.replaceState(null,'',location.pathname)}});
+  addEventListener('load',()=>{if(['#lapor','#rekon','#target','#libur'].includes(location.hash)){bukaPush(location.hash.slice(1));history.replaceState(null,'',location.pathname)}});
 }
