@@ -5,9 +5,9 @@ const VAPID='BEvlYcal9o0d7YCOlr9tej-bcKMe30Vtv8KPjHzVmkNMYocIz55gP3eSqCRQxgvcJrt
 const pushDidukung='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const simpananPush=()=>{try{return JSON.parse(localStorage.getItem('push'))}catch(e){return null}};
 const pushAktif=()=>pushDidukung&&Notification.permission==='granted'&&simpananPush()?.u===D?.user?.username;
-const muatSkrip=src=>new Promise((ok,gagal)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();gagal(Error('Gagal memuat Firebase'))};document.head.append(s)});
+const muatFirebase=src=>new Promise((ok,gagal)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();gagal(Error('Gagal memuat Firebase'))};document.head.append(s)});
 async function fcm(){
-  if(!window.firebase?.messaging){await muatSkrip(FB_URL+'firebase-app-compat.js');await muatSkrip(FB_URL+'firebase-messaging-compat.js')}
+  if(!window.firebase?.messaging){await muatFirebase(FB_URL+'firebase-app-compat.js');await muatFirebase(FB_URL+'firebase-messaging-compat.js')}
   if(!firebase.apps.length)firebase.initializeApp(FB_CFG);
   return firebase.messaging();
 }
