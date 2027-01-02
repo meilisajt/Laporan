@@ -322,3 +322,7 @@ button.p.sibuk::after{border-color:#fff;border-top-color:transparent}
 @media(prefers-reduced-motion:reduce){.angka b.berubah{animation:none}}
 
 [data-theme=dark] .ok,[data-theme=dark] .ck-hari small.ok{color:#7fd6a8}
+
+/* presentasi dan cetak: tombol mengambang tidak ikut */
+body.pres #ntf{display:none}
+@media print{#ntf,#set{display:none!important}}
