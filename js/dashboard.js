@@ -175,9 +175,9 @@ function dashboard(){
   });
   const rentangTeks=x=>T.n?tgPendek(x[0].t)+' - '+tg(x[T.n-1].t):'-';
   const tren=`<h2 class="seksi">Tren laporan sales harian</h2>
-  <div class="g">${angka('Periode ini',jt(T.total),`<small>${T.n} hari pertama, ${rentangTeks(T.a)}</small>`,()=>dialog('Input sales periode ini',tabelHarian(ids,T.kini.dari,T.kini.sampai)))}
+  <div class="g">${angka('Periode ini',T.total===null?'-':jt(T.total),`<small>${T.n} hari pertama, ${rentangTeks(T.a)}</small>`,()=>dialog('Input sales periode ini',tabelHarian(ids,T.kini.dari,T.kini.sampai)))}
   ${angka('Periode sebelumnya',T.totalLalu===null?'-':jt(T.totalLalu),`<small>${T.totalLalu===null?'Pembanding belum tersedia':T.n+' hari pertama, '+rentangTeks(T.b)}</small>`,()=>dialog('Input sales periode sebelumnya',tabelHarian(ids,T.dulu.dari,T.dulu.sampai)))}
-  ${angka('Perubahan',T.tumbuh===null?'-':`<span class="${T.tumbuh<0?'beda':'ok'}">${T.tumbuh<0?ik('trending-down'):ik('trending-up')} ${pc(Math.abs(T.tumbuh))}</span>`,`<small>${T.tumbuh===null?'':(T.total<T.totalLalu?'Turun ':'Naik ')+rp(Math.abs(T.total-T.totalLalu))+'. '}Dibanding sama panjang, sampai kemarin</small>`,()=>dialog('Perbandingan per hari',tbl(['Tanggal','Omzet','Pembanding','Omzet lalu','Selisih'],T.a.slice(0,T.n).map((x,i)=>[tg(x.t),rp(x.omzet),tg(T.b[i].t),rp(T.b[i].omzet),rp(x.omzet-T.b[i].omzet)]))))}</div>
+  ${angka('Perubahan',T.tumbuh===null?'-':`<span class="${T.tumbuh<0?'beda':'ok'}">${T.tumbuh<0?ik('trending-down'):ik('trending-up')} ${pc(Math.abs(T.tumbuh))}</span>`,`<small>${T.tumbuh===null?'':(T.total<T.totalLalu?'Turun ':'Naik ')+rp(Math.abs(T.total-T.totalLalu))+'. '}Dibanding sama panjang, sampai kemarin</small>`,()=>dialog('Perbandingan per hari',tbl(['Tanggal','Omzet','Pembanding','Omzet lalu','Selisih'],T.a.slice(0,T.n).map((x,i)=>[tg(x.t),uang(x.omzet),tg(T.b[i].t),uang(T.b[i].omzet),uang(x.omzet===null||T.b[i].omzet===null?null:x.omzet-T.b[i].omzet)]))))}</div>
   <div class="c"><h2>Periode ini (merah) dan sebelumnya (abu-abu) <small>dari input sales</small></h2><div class="ch"><canvas id="g2"></canvas></div></div>`;
   const tombol=(v,l)=>on(()=>{mode=v;render()},l,mode===v?'on':'');
   const perBrand=w?'':tabelBrand(R);
@@ -189,25 +189,16 @@ function dashboard(){
   ${w?KPI.minggu(ym).map(m=>on(()=>{mingguKe=m.w;render()},'Minggu '+m.w,m.w===w?'on':'')).join(''):''}</div>
   ${tombolLaporan()}
   <div class="g" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">${[
-    [isMono()?'Omzet '+esc(brandPilih||'Monobrand'):'Omzet All Brand',R.omzet===null?'-':jt(R.omzet),M.tertutup?`Admin ${M.tertutup} dari ${n} toko, sisanya input sales`:'Dari input sales','Angka admin; minggu yang belum diisi memakai input sales',rinciKartu('Omzet '+namaKelompok())],
+    [isMono()?'Omzet '+esc(brandPilih||'Monobrand'):'Omzet All Brand',R.omzet===null?'-':jt(R.omzet),(M.tertutup?`Admin ${M.tertutup} dari ${n} toko, sisanya input sales`:'Dari input sales')+(!w&&R.target?`<br>Target sebulan ${jt(R.target)}`:''),'Angka admin; minggu yang belum diisi memakai input sales',rinciKartu('Omzet '+namaKelompok())],
     ['Omzet JETE',R.jete===null?'-':jt(R.jete),`${R.mingguJete} dari ${R.mingguTutup} isian minggu-toko lengkap`,'Jumlah isian JETE per minggu per toko',()=>detailJete(M)],
-    ['Omzet non-JETE',R.nonJete===null?'-':jt(R.nonJete),'All Brand − JETE','All Brand − JETE, dari minggu yang keduanya terisi',()=>detailJete(M)],
+    ['Omzet non-JETE',R.nonJete===null?'-':jt(R.nonJete),R.nonJete===null?'All Brand − JETE':'Dari '+jt(R.jete+R.nonJete)+' All Brand yang JETE-nya terisi','All Brand − JETE, dari minggu yang keduanya terisi',()=>detailJete(M)],
     ['Porsi JETE',R.porsiJete===null?'-':pc(R.porsiJete),'JETE ÷ All Brand','JETE ÷ All Brand, dari minggu yang keduanya terisi',()=>detailJete(M)],
     ['Total order',rb(R.order),'Input sales','Jumlah order semua laporan sales pada periode ini',rinciKartu('Total order')],
     ['Pengunjung',rb(R.pengunjung),'Input sales','Jumlah pengunjung semua laporan sales pada periode ini',rinciKartu('Pengunjung')],
-    ['Biaya iklan',jt(R.iklan),'Input sales','Jumlah biaya iklan semua laporan sales pada periode ini',rinciKartu('Biaya iklan')],
+    ['Biaya iklan',R.iklan===null?'-':jt(R.iklan),'Input sales','Jumlah biaya iklan semua laporan sales pada periode ini',rinciKartu('Biaya iklan')],
     ['ROAS',R.roas===null?'-':R.roas.toLocaleString('id-ID',{maximumFractionDigits:1}),R.roas===null?'Belum bisa dihitung':jt(R.omzet)+' ÷ iklan '+jt(R.iklanTutup),'Pencapaian ÷ biaya iklan',()=>detailRoas(M)]
   ].filter((x,i)=>!isMono()||i<1||i>3).map(([l,v,k,h,f])=>kartuD(l,v,k,f).replace('<button ',`<button title="${h}" `)).join('')}</div>
   ${D.user&&!w?panelPerhatian(daftarPerhatian(A,R,ym,belum),daftarBelum,belum.length):belum.length?`<p>${on(daftarBelum,belum.length+' hari belum lapor','angka-link')}</p>`:''}
-  <details class="info"><summary title="Klik untuk membuka rumus"><b>Angka ini dihitung dari mana?</b></summary><ul>
-  <li><b>${esc(namaKelompok())}</b> = pencapaian ${uang(R.omzet)}: angka admin per minggu, input sales bila admin belum mengisi.</li>
-  ${isMono()?'':`<li><b>JETE</b> ${R.jete===null?'belum ada minggu yang lengkap':`= ${rp(R.jete)}; <b>non-JETE</b> = ${rp(R.jete+R.nonJete)} − ${rp(R.jete)} = ${rp(R.nonJete)}; <b>porsi</b> = ${pc(R.porsiJete)}`}. Hanya minggu yang All Brand dan JETE-nya terisi.</li>`}
-  <li><b>Target sebulan</b>: ${isMono()?rp(R.target):`All Brand ${rp(R.target)} = JETE ${rp(R.targetJete)} + non-JETE ${rp(R.targetNon)}`}.</li>
-  <li><b>Order, pengunjung, biaya iklan</b> = jumlah laporan sales pada periode ini.</li>
-  <li><b>ROAS</b> = Pencapaian ÷ biaya iklan (${rp(R.iklanTutup)}).</li>
-  <li><b>Capaian toko</b>: Target (%) = omzet ÷ target. Sisa target = target − pencapaian; bila terlampaui tampil Tercapai dan lebihnya.</li>
-  <li><b>Tren</b> = (periode ini − sebelumnya) ÷ sebelumnya, dari input sales, sama panjang sampai kemarin.</li>
-</ul></details>
   <p class="catatan">Klik kartu, grafik, atau isi tabel untuk melihat rincian.</p>
   <div class="c"><h2>${w?'Omzet bersih harian <small>(dari input sales, bukan rekonsiliasi)</small>':'Omzet bersih per minggu <small>(admin, atau input sales)</small>'}</h2><div class="ch"><canvas id="g1"></canvas></div></div>
   ${perBrand}
@@ -217,7 +208,16 @@ function dashboard(){
   ${isMono()?'':`<h2 class="seksi">Target JETE dan non-JETE (${namaBulan(ym)}, sebulan)</h2><div class="c">${tbl(['Toko','Target JETE','Omzet JETE','Capaian JETE','Target non-JETE','Omzet non-JETE','Capaian non-JETE','Porsi JETE'],R.toko.map(t=>{
     const c=(v,g)=>v===null||!g?'-':pc(v/g);
     return [on(()=>detailToko(t.k),esc(toko(t.k)),'angka-link'),rp(t.targetJete),uang(t.jete),c(t.jete,t.targetJete),rp(t.targetNon),uang(t.nonJete),c(t.nonJete,t.targetNon),t.porsiJete===null?'-':pc(t.porsiJete)]}))}
-  <p class="catatan">Target non-JETE = Target All Brand − Target JETE. Capaian = omzet ÷ targetnya.</p></div>`}`;
+  <p class="catatan">Target non-JETE = Target All Brand − Target JETE. Capaian = omzet ÷ targetnya.</p></div>`}
+  <details class="info"><summary title="Klik untuk membuka rumus"><b>Angka ini dihitung dari mana?</b></summary><ul>
+  <li><b>${esc(namaKelompok())}</b> = pencapaian ${uang(R.omzet)}: angka admin per minggu, input sales bila admin belum mengisi.</li>
+  ${isMono()?'':`<li><b>JETE</b> ${R.jete===null?'belum ada minggu yang lengkap':`= ${rp(R.jete)}; <b>non-JETE</b> = ${rp(R.jete+R.nonJete)} − ${rp(R.jete)} = ${rp(R.nonJete)}; <b>porsi</b> = ${pc(R.porsiJete)}`}. Hanya minggu yang All Brand dan JETE-nya terisi.</li>`}
+  <li><b>Target sebulan</b>: ${isMono()?rp(R.target):`All Brand ${rp(R.target)} = JETE ${rp(R.targetJete)} + non-JETE ${rp(R.targetNon)}`}.</li>
+  <li><b>Order, pengunjung, biaya iklan</b> = jumlah laporan sales pada periode ini.</li>
+  <li><b>ROAS</b> = Pencapaian ÷ biaya iklan (${rp(R.iklanTutup)}).</li>
+  <li><b>Capaian toko</b>: Target (%) = omzet ÷ target. Sisa target = target − pencapaian; bila terlampaui tampil Tercapai dan lebihnya.</li>
+  <li><b>Tren</b> = (periode ini − sebelumnya) ÷ sebelumnya, dari input sales, sama panjang sampai kemarin.</li>
+</ul></details>`;
 }
 /* ---------- Briefing pagi: selalu bulan berjalan ---------- */
 function targetHarian(t,hari){

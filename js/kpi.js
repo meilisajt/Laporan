@@ -61,7 +61,7 @@ function ringkas(A,ids,ym,w){
   const isi=semua.flatMap(t=>t.minggu.filter(m=>(!w||m.w===w)&&m.capai!==null));
   const omzet=isi.length?jml(isi,m=>m.capai):null,iklanTutup=jml(isi,m=>m.iklan),omzetIklan=jml(isi.filter(m=>m.iklan>0),m=>m.capai);
   return {...porsi(tutup),target:jml(semua,t=>t.target),targetJete:jml(semua,t=>t.targetJete),targetNon:jml(semua,t=>t.targetNon),
-    mingguTutup:tutup.length,toko:semua,dari,sampai,omzet,order:jml(r,l=>l.order),pengunjung:jml(r,l=>l.pengunjung),iklan:jml(r,l=>l.iklan),
+    mingguTutup:tutup.length,toko:semua,dari,sampai,omzet,order:r.length?jml(r,l=>l.order):null,pengunjung:r.length?jml(r,l=>l.pengunjung):null,iklan:r.length?jml(r,l=>l.iklan):null,
     roas:omzet===null?null:bagi(omzetIklan,iklanTutup),iklanTutup,
     perMinggu:[1,2,3,4].map(n=>{const x=semua.map(t=>t.minggu[n-1]).filter(m=>m.capai!==null);return {w:n,omzet:x.length?jml(x,m=>m.capai):null,toko:x.length}}),
     perHari:hari(dari,sampai).map(h=>({t:h,omzet:jml(r.filter(l=>l.t===h),net)}))};
@@ -73,11 +73,11 @@ function tren(A,ids,ym,w){
   const kini=w?minggu(ym)[w-1]:{dari:ym+'-01',sampai:akhirBulan(ym)};
   const dulu=!w?{dari:lalu+'-01',sampai:akhirBulan(lalu)}:w>1?minggu(ym)[w-2]:minggu(lalu)[3];
   const r=A.laporan.filter(l=>ids.includes(l.k)),isi=t=>r.filter(l=>l.t===t);
-  const seri=p=>hari(p.dari,p.sampai).map(t=>({t,omzet:t>A.hari?null:jml(isi(t),net),ada:isi(t).length>0}));
+  const seri=p=>hari(p.dari,p.sampai).map(t=>({t,omzet:t>A.hari||!isi(t).length?null:jml(isi(t),net),ada:isi(t).length>0}));
   const a=seri(kini),b=seri(dulu);
   const n=Math.min(a.filter(x=>x.t<A.hari).length,b.length);   // dibandingkan sama panjang, sampai kemarin
-  const total=s=>jml(s.slice(0,n),x=>x.omzet||0),x=total(a),y=total(b),ada=b.slice(0,n).some(d=>d.ada);
-  return {kini,dulu,a,b,n,total:x,totalLalu:ada?y:null,tumbuh:ada&&y?(x-y)/y:null};
+  const total=s=>jml(s.slice(0,n),x=>x.omzet||0),x=total(a),y=total(b),ada=b.slice(0,n).some(d=>d.ada),adaKini=a.slice(0,n).some(d=>d.ada);
+  return {kini,dulu,a,b,n,total:adaKini?x:null,totalLalu:ada?y:null,tumbuh:adaKini&&ada&&y?(x-y)/y:null};
 }
 g.KPI={geser,hari,akhirBulan,minggu,kerja,libur,toko,setelahMinggu,ringkas,tren};
 })(typeof module!=='undefined'?module.exports:window);
