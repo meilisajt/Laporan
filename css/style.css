@@ -313,3 +313,6 @@ button.p.sibuk::after{border-color:#fff;border-top-color:transparent}
 /* kontras minimal 4,5:1 */
 [data-theme=dark] :is(button.p,.bar .on){background:#c4343a;border-color:#c4343a;color:#fff}
 [data-theme=dark] #h .on,[data-theme=dark] .beda{color:#ff8086}
+
+/* Dashboard: omzet utama lebih cepat terbaca daripada angka pendukung */
+@media screen and (min-width:1200px){body[data-tab=Dashboard] .g>.angka:first-child{grid-column:1/-1;border-color:var(--red)}body[data-tab=Dashboard] .g>.angka:first-child b{font-size:34px}}
