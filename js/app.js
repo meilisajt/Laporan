@@ -25,16 +25,22 @@ function pesan(t,gagal){
 let sibuk=0;
 async function call(a,data={}){
   if(!['data','publik','kinerja','login','log','logout','gantiPassword','statusSandi','aturPertanyaan','lupaTanya','lupaReset'].includes(a))data={...data,muat:{bulan,...rentang}};
-  sibuk++;$('#load').hidden=false;document.activeElement?.blur();
+  const el=document.activeElement,tombol=el?.closest?.('form')?.querySelector('button.p')||el?.closest?.('button')||$('#m .isian form button.p');
+  tombol?.classList.add('sibuk');tombol?.setAttribute('aria-busy','true');
+  // bila tombol atau rangka sudah menunjukkan proses, lapisan penuh baru tampak kalau lama
+  $('#load').classList.toggle('diam',!!tombol||!!$('#m .rangka'));
+  sibuk++;$('#load').hidden=false;el?.blur?.();
   try{
     const r=await fetch(api,{method:'POST',body:JSON.stringify({aksi:a,token,data})}).then(x=>x.json())
       .catch(()=>{throw Error('Tidak bisa terhubung ke server. Periksa koneksi. Kalau sedang menyimpan, cek dulu apakah data sudah masuk sebelum mengulang.')});
     if(!r.ok){if(/Sesi habis/.test(r.pesan))keluar();throw Error(r.pesan)}
     if(data.muat){D=r.data.data;bulan=D.bulan;if(!['kirimLaporan','setorVideo'].includes(a))pesan('Tersimpan');return r.data.hasil}
     return r.data;
-  }finally{if(!--sibuk)$('#load').hidden=true}
+  }finally{tombol?.classList.remove('sibuk');tombol?.removeAttribute('aria-busy');if(!--sibuk)$('#load').hidden=true}
 }
+const rangka=()=>`<div class="rangka" role="status" aria-label="Memuat data"><i></i><div class="g">${'<i></i>'.repeat(8)}</div><i></i></div>`;
 async function muat(){
+  if(!D)$('#m').innerHTML=rangka();
   try{D=await call('data',{bulan,...rentang});bulan=D.bulan;render()}
   catch(e){if(!token)return;if(e.message==='Ganti password dulu'){$('#h').hidden=true;return gantiSandi().catch(x=>pesan(x.message,1))}if(D)pesan(e.message,1);else $('#m').innerHTML=`<il-state nama="error-state"></il-state><p class="kosong">${esc(e.message)}</p><button onclick="muat()">Coba lagi</button>`}
 }
@@ -60,7 +66,7 @@ function form(judul,isian,a,tetap={},konfirmasi){
   <p id="x" class="penuh"></p><button class="p">Simpan</button></form></div>`;
   scrollTo(0,0);
   $('#batal').onclick=()=>render();
-  $('#m form').onsubmit=async e=>{e.preventDefault();const v={...tetap,...Object.fromEntries(new FormData(e.target))};
+  $('#m form').onsubmit=async e=>{e.preventDefault();if(e.target.querySelector('.sibuk'))return;const v={...tetap,...Object.fromEntries(new FormData(e.target))};
     if(v.setuju)v.setuju=v.setuju==='ya';
     if(konfirmasi&&!await konfirmasi(v))return;
     try{const hasil=await (typeof a==='function'?a(v):call(a,v));if(konfirmasi)setTimeout(berhasil,0,hasil);if(a==='gantiPassword')keluar();else render()}catch(x){if($('#x'))$('#x').textContent=x.message;e.target.dispatchEvent(new CustomEvent('galat',{detail:x.message}))}};
@@ -139,11 +145,14 @@ function lapor(k,t){
       fm.link_video.value='';if(berubah())simpanDraft();else hapusDraft(key);
       return 'Video tersimpan';
     }
-    try{await call('kirimLaporan',laporan)}
+    let kirim;
+    try{kirim=await call('kirimLaporan',laporan)}
     catch(e){if(/lewat batas/i.test(e.message)){simpanDraft();popupLewat(k,v.tanggal_data)}throw e}
     hapusDraft(key);
     if(link_video)try{await call('setorVideo',{toko_kode:k,link:link_video})}
       catch(e){tulisDraft(key,{link_video});return 'Laporan tersimpan, tetapi video gagal: '+e.message}
+    // waktu dari server, bukti bahwa bukan sekadar draft di perangkat
+    if(kirim?.waktu)return 'Laporan terkirim '+kirim.waktu;
   };
   form('Laporan harian',[['tanggal_data','Tanggal data','date',t],
     f('omset_kotor','Omset kotor','rp'),f('pesanan_batal','Pesanan batal (Rp)','rp'),f('jumlah_order','Jumlah order','rp'),f('pengunjung','Pengunjung','rp'),f('biaya_iklan','Biaya iklan','rp'),
