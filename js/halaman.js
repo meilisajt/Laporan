@@ -130,16 +130,21 @@ function cerita(l){
   const beda=Object.keys(KATA).filter(x=>x in b&&String(a[x]??'')!==String(b[x])).map(x=>`<br>${KATA[x]}: ${ab(nilai(a[x]),nilai(b[x]))}`).join('');
   return `${siapa} ${{BUAT:'mengisi',UBAH:'mengubah',HAPUS:'menghapus'}[l.aksi]||esc(l.aksi)} ${esc(apa)} ${l.sheet==='Pengguna'?esc(id):t} ${esc(tgl)}${beda}`;
 }
-let cariLog={};
+let cariLog={},bukaSaringLog=false;
+const JENIS_LOG={aktivitas:'Tanpa login',laporan:'Laporan',pengajuan:'Pengajuan',data:'Data & pengaturan',masuk:'Login',semua:'Semua'};
+function saringLog(){
+  const pilih=cariLog.jenis||'aktivitas';
+  return `<div class="bar">${on(()=>{bukaSaringLog=!bukaSaringLog;render()},`Filter: ${JENIS_LOG[pilih]} <i class="fa-solid fa-chevron-${bukaSaringLog?'up':'down'}" aria-hidden="true"></i>`)}</div>${bukaSaringLog?`<div class="bar" role="group" aria-label="Jenis aktivitas">${Object.entries(JENIS_LOG).map(([k,label])=>on(()=>{cariLog.jenis=k;bukaSaringLog=false;render()},label,k===pilih?'on':'')).join('')}</div>`:''}`;
+}
 async function muatLog(o){
   try{const r=await call('log',{offset:o,...cariLog});
     $('#log').innerHTML=tbl(['Waktu','Aktivitas'],r.baris.map(l=>[esc(l.waktu),cerita(l)]))+(o?on(()=>muatLog(o-50),'Lebih baru'):'')+(o+50<r.total?on(()=>muatLog(o+50),'Lebih lama'):'');
-    if(!r.baris.length&&Object.values(cariLog).some(Boolean))$('#log').innerHTML='<il-state nama="empty-search"></il-state><p class="kosong">Tidak ada aktivitas yang cocok.</p>';
+    if(!r.baris.length)$('#log').innerHTML='<il-state nama="empty-search"></il-state><p class="kosong">Tidak ada aktivitas yang cocok.</p>';
   }catch(e){$('#log').innerHTML=`<il-state nama="error-state"></il-state><p class="kosong">${esc(e.message)}</p><button type="button" onclick="render()">Coba lagi</button>`}
 }
 function halamanLog(){
   setTimeout(()=>{muatLog(0);$('#fl').onsubmit=e=>{e.preventDefault();cariLog={...cariLog,...Object.fromEntries(new FormData(e.target))};muatLog(0)}});
-  return `<h1>Riwayat aktivitas</h1><form class="bar" id="fl">${window.pemilihLog?pemilihLog():''}<input name="cari" placeholder="Cari nama, toko, aksi" value="${esc(cariLog.cari||'')}"><button class="p">Cari</button></form><div class="c" id="log">${rangka()}</div>`;
+  return `<h1>Riwayat aktivitas</h1><form class="bar" id="fl">${window.pemilihLog?pemilihLog():''}<input name="cari" placeholder="Cari nama, toko, aksi" value="${esc(cariLog.cari||'')}"><button class="p">Cari</button></form>${saringLog()}<div class="c" id="log">${rangka()}</div>`;
 }
 /* KPI dan peringatan link */
 let K=[];
