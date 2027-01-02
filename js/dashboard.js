@@ -10,7 +10,8 @@ const sumber=m=>m.admin!==null?'Admin':m.capai!==null?'Input sales':'-';
 /* dipakai menu KPI: satu-satunya tempat selisih admin − input sales ditampilkan */
 const selisihKpi=()=>{const ym=D.bulan;return `<h2 class="seksi">Selisih admin − input sales (${namaBulan(ym)})</h2><div class="c">${tbl(['Toko','Minggu 1','Minggu 2','Minggu 3','Minggu 4','Total'],D.toko.map(x=>{const t=KPI.toko(D.analitik,x.toko_kode,ym),s=v=>v===null?'-':`<span class="${v<0?'beda':''}">${rp(v)}</span>`;
   return [esc(x.nama_toko),...t.minggu.map(m=>m.admin===null?'<small>Menunggu</small>':s(m.selisih)),s(t.selisih)]}))}</div>`};
-const persen=v=>v===null?'-':Math.round(v*100)+'%';
+/* satu desimal, dibulatkan ke bawah supaya 99,96% tidak tampil sebagai 100% */
+const persen=v=>v===null?'-':(Math.floor(v*1000+1e-6)/10).toLocaleString('id-ID')+'%';
 const ymAktif=()=>bulan||D.analitik.hari.slice(0,7);
 const tokoPilih=()=>tokoTampil().some(t=>t.toko_kode===saring.toko)?[saring.toko]:tokoTampil().map(t=>t.toko_kode);
 function gantiBulan(v){if(!v)return;bulan=v;rentang={dari:v+'-01',sampai:KPI.akhirBulan(v)};mingguKe=0;muat()}
@@ -52,7 +53,7 @@ function gerakGrafik(id,isi){
   return sama||matchMedia('(prefers-reduced-motion:reduce)').matches?false:{duration:parseInt(warnaTema('--motion-data'))||400};
 }
 function batang(id,labels,data,format,datar,klik){
-  if(tanpaGrafik(id,data.length))return;
+  if(tanpaGrafik(id,data.some(v=>v!==null)))return;
   const g=new Chart($('#'+id),{type:'bar',plugins:[labelBatang],data:{labels,datasets:[{data,backgroundColor:'#bf2025',borderRadius:4,maxBarThickness:datar?22:140}]},
     options:{indexAxis:datar?'y':'x',animation:gerakGrafik(id,[labels,data]),maintainAspectRatio:false,layout:{padding:datar?{right:60}:{top:22}},
       ...klikGrafik(klik,datar),
@@ -104,7 +105,8 @@ function detailRentang(judul,ids,dari,sampai){
   const ym=ymAktif(),penuh=KPI.minggu(ym).filter(m=>m.dari>=dari&&m.sampai<=sampai).map(m=>m.w);
   const admin=k=>{const a=D.analitik.admin.filter(x=>x.k===k&&x.bulan===ym&&penuh.includes(+x.periode[1]));return a.length?total(a,x=>x.angka):null};
   dialog(judul,tbl(['Toko',...(penuh.length?['Angka admin']:[]),'Input sales','Order','Pengunjung','Biaya iklan'],ids.map(k=>{const r=inputSales([k],dari,sampai),a=penuh.length?admin(k):null;
-    return [on(()=>detailToko(k),esc(toko(k)),'angka-link'),...(penuh.length?[uang(a)]:[]),rp(total(r,omzetNet)),rb(total(r,l=>l.order)),rb(total(r,l=>l.pengunjung)),rp(total(r,l=>l.iklan))]})));
+    const isi=(f,format)=>r.length?format(total(r,f)):'-';
+    return [on(()=>detailToko(k),esc(toko(k)),'angka-link'),...(penuh.length?[uang(a)]:[]),isi(omzetNet,rp),isi(l=>l.order,rb),isi(l=>l.pengunjung,rb),isi(l=>l.iklan,rp)]})));
 }
 function detailRoas(M){
   dialog('ROAS per toko · '+M.periode,tbl(['Toko','Pencapaian','Biaya iklan','ROAS'],M.R.toko.map(t=>{const m=t.minggu.filter(x=>(!M.w||x.w===M.w)&&x.capai!==null),o=total(m,x=>x.capai),i=total(m,x=>x.iklan);
@@ -116,7 +118,7 @@ function detailJete(M){
     return [on(()=>detailToko(t.k),esc(toko(t.k)),'angka-link'),...(x.length?[rp(a),rp(j),rp(a-j),a?pc(j/a):'-',x.map(m=>m.w).join(', ')]:[tunggu,'-','-','-','-'])]})));
 }
 function detailHari(ids,a,b){
-  const bagian=(judul,x)=>x?`<h3>${judul}: ${tg(x.t)} (${rp(x.omzet||0)})</h3>`+tabelHarian(ids,x.t,x.t):'';
+  const bagian=(judul,x)=>x?`<h3>${judul}: ${tg(x.t)} (${inputSales(ids,x.t,x.t).length?rp(x.omzet):'belum ada laporan'})</h3>`+tabelHarian(ids,x.t,x.t):'';
   dialog('Rincian harian',bagian('Periode ini',a)+bagian('Sebelumnya',b));
 }
 const kpiSel=(t,jenis)=>{const x=t[jenis];return x.persen===null?sel(()=>detailKpi(t.k,jenis),'-')
@@ -173,7 +175,7 @@ function dashboard(){
     setTimeout(()=>batang('gc',baris.map(x=>toko(x.t.k)),baris.map(x=>x.s.persen===null?null:x.s.persen*100),v=>Math.round(v)+'%',true,i=>detailToko(baris[i].t.k)));
   }
   setTimeout(()=>{
-    if(w)batang('g1',R.perHari.map(h=>tgPendek(h.t)),R.perHari.map(h=>h.omzet||null),jt,false,i=>detailHari(ids,R.perHari[i]));
+    if(w)batang('g1',R.perHari.map(h=>tgPendek(h.t)),R.perHari.map(h=>inputSales(ids,h.t,h.t).length?h.omzet:null),jt,false,i=>detailHari(ids,R.perHari[i]));
     else batang('g1',R.perMinggu.map(m=>'Minggu '+m.w+(m.omzet===null?' (menunggu)':m.toko<n?` (${m.toko}/${n} toko)`:'')),R.perMinggu.map(m=>m.omzet),jt,false,
       i=>{const m=KPI.minggu(ym)[i];detailRentang(`Minggu ${m.w} · ${namaBulan(ym)}`,ids,m.dari,m.sampai)});
     garis(T,i=>detailHari(ids,T.a[i],T.b[i]));
@@ -211,7 +213,7 @@ function dashboard(){
   ${w?'':'<p class="catatan">Video: hari kerja yang ada setoran video ÷ hari kerja. Flash sale: hari kerja dengan 3 link lengkap ÷ hari kerja. Hari kerja = tanpa libur yang diatur admin, dihitung sampai kemarin. Achieved hanya bila 100%.</p>'}
   ${tren}${mingguan}
   ${isMono()?'':`<h2 class="seksi">Target JETE dan non-JETE (${namaBulan(ym)}, sebulan)</h2><div class="c">${tbl(['Toko','Target JETE','Omzet JETE','Capaian JETE','Target non-JETE','Omzet non-JETE','Capaian non-JETE','Porsi JETE'],R.toko.map(t=>{
-    const c=(v,g)=>v===null||!g?'-':pc(v/g);
+    const c=(v,g)=>v===null||!g?'-':persen(v/g);
     return [on(()=>detailToko(t.k),esc(toko(t.k)),'angka-link'),rp(t.targetJete),uang(t.jete),c(t.jete,t.targetJete),rp(t.targetNon),uang(t.nonJete),c(t.nonJete,t.targetNon),t.porsiJete===null?'-':pc(t.porsiJete)]}))}
   <p class="catatan">Target non-JETE = Target All Brand − Target JETE. Capaian = omzet ÷ targetnya.</p></div>`}
   <details class="info"><summary title="Klik untuk membuka rumus"><b>Angka ini dihitung dari mana?</b></summary><ul>
