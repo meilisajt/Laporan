@@ -2,14 +2,14 @@
 *{box-sizing:border-box}body{margin:0;font:15px/1.45 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
 #h{position:fixed;inset:0 auto 0 0;width:220px;background:var(--card);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;z-index:2}
 #h b{font-size:20px;color:var(--red);padding:0 10px 16px}#h button{border:0;text-align:left}#h button i{width:26px}#h .on{background:var(--soft);color:var(--red);font-weight:700}#h .end{margin-top:auto}
-#h:not([hidden])~main{margin-left:220px}main{padding:24px;animation:in .3s}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+#h:not([hidden])~main{margin-left:220px}main{padding:24px;animation:in var(--motion-panel) var(--ease-standard)}@keyframes in{from{opacity:0;transform:translateY(8px)}}
 h1{margin:0 0 4px;font-size:26px}h2{font-size:17px;margin:0 0 12px}small{color:var(--mut)}
-button,input,select,textarea{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}button{cursor:pointer;transition:.15s}button:hover{border-color:var(--red)}.p{background:var(--red);color:#fff;border-color:var(--red)}
+button,input,select,textarea{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}button{cursor:pointer;transition:var(--motion-fast)}button:hover{border-color:var(--red)}.p{background:var(--red);color:#fff;border-color:var(--red)}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}.bar .on{background:var(--red);color:#fff}
 .g{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:14px}.g.two{grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}
-.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.c[data-a]{cursor:pointer;transition:.15s}.c[data-a]:hover{transform:translateY(-3px);box-shadow:0 8px 20px #0000001a}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.c[data-a]{cursor:pointer;transition:var(--motion-fast)}.c[data-a]:hover{border-color:var(--red)}
 .k{display:flex;gap:14px;align-items:center}.k i{width:46px;height:46px;border-radius:50%;background:var(--soft);color:var(--red);display:grid;place-items:center;font-size:18px}.k b{display:block;font-size:23px}
-.ch{position:relative;height:280px}.pg{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0}.pg i{display:block;height:100%;background:var(--red);animation:grow .8s}@keyframes grow{from{width:0}}
+.ch{position:relative;height:280px}.pg{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0}.pg i{display:block;height:100%;background:var(--red);animation:grow var(--motion-data) var(--ease-standard)}@keyframes grow{from{width:0}}
 .w{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-size:13px}a{color:var(--red)}
 .tag{display:inline-block;padding:2px 10px;border-radius:20px;background:var(--soft);color:var(--red);font-size:13px}
 dialog{width:min(560px,94vw);border:0;border-radius:14px;box-shadow:0 20px 60px #0005}label{display:block;margin:8px 0}label>*{display:block;width:100%}
@@ -18,7 +18,7 @@ dialog{width:min(560px,94vw);border:0;border-radius:14px;box-shadow:0 20px 60px 
 #h[hidden],#load[hidden]{display:none}
 #load{position:fixed;inset:0;z-index:9;background:#10131a40;backdrop-filter:blur(3px);display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center}
 #load i{width:46px;height:46px;border:5px solid #fff;border-top-color:var(--red);border-radius:50%;animation:putar .8s linear infinite!important}@keyframes putar{to{transform:rotate(360deg)}}
-.isian{max-width:767px;animation:in .25s}.isian form{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 16px}.isian h1,.penuh{grid-column:1/-1}.isian form .p{justify-self:start}
+.isian{max-width:767px;animation:in var(--motion-panel) var(--ease-standard)}.isian form{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 16px}.isian h1,.penuh{grid-column:1/-1}.isian form .p{justify-self:start}
 .baris{display:flex;gap:8px;margin-top:8px;align-items:center}.baris select{flex:1}
 .seksi{margin:30px 0 12px;padding-top:18px;border-top:2px solid var(--line);font-size:19px}
 .klik{cursor:pointer;border-radius:8px;padding:8px;margin:4px -8px}.klik:hover{background:var(--soft)}
@@ -122,7 +122,7 @@ main{padding:60px 16px calc(96px + env(safe-area-inset-bottom,0px))}
 @media screen and (min-width:1100px){.isian.lapor{grid-template-columns:minmax(0,1.7fr) minmax(260px,.9fr)}.lapor>form{grid-column:1}.lapor>aside{grid-column:2;grid-row:2}}
 
 /* Langkah 4: status & gerak */
-button,input,select,textarea,.tgl,.klik{transition:background-color .15s,border-color .15s,color .15s,transform .15s}
+button,input,select,textarea,.tgl,.klik{transition:background-color var(--motion-fast),border-color var(--motion-fast),color var(--motion-fast),transform var(--motion-fast)}
 button:active:not(:disabled){transform:scale(.98)}button:disabled{opacity:.55;cursor:not-allowed}
 input:hover:not(:disabled),select:hover,textarea:hover,.toko:hover{border-color:var(--mut)}
 .kosong{height:100%;display:grid;place-items:center;text-align:center;color:var(--mut);margin:0;padding:16px}
@@ -294,3 +294,21 @@ label[hidden]{display:none}.galat:empty{display:none}
 .kelompok .pisah{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
 body.pres .kelompok{display:none}
 @media print{.kelompok{display:none!important}}
+
+/* Token gerak */
+:root{--motion-fast:150ms;--motion-normal:200ms;--motion-panel:250ms;--motion-dialog:220ms;--motion-data:400ms;--ease-standard:cubic-bezier(.2,0,0,1)}
+dialog[open],.toast{animation:in var(--motion-dialog) var(--ease-standard)}
+/* tombol yang sedang bekerja: ukuran tetap, isi diganti pemutar */
+button.sibuk{position:relative;color:transparent!important;pointer-events:none}
+button.sibuk>*{visibility:hidden}
+button.sibuk::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border:2px solid var(--mut);border-top-color:transparent;border-radius:50%;animation:putar .8s linear infinite}
+button.p.sibuk::after{border-color:#fff;border-top-color:transparent}
+/* lapisan proses: langsung menahan klik, baru terlihat bila lama */
+#load{background:transparent;backdrop-filter:none;animation:muncul 0s .3s both}
+#load.diam{animation-delay:4s}
+#load i{border-color:var(--line);border-top-color:var(--red)}
+#load b{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 14px}
+@keyframes muncul{from{opacity:0}to{opacity:1}}
+.rangka i{display:block;background:var(--line);border-radius:14px;animation:denyut 1.4s ease-in-out infinite}
+.rangka .g i{height:86px}.rangka>i{height:312px}.rangka>i:first-child{height:32px;width:min(420px,80%);margin-bottom:18px}
+@keyframes denyut{50%{opacity:.5}}

@@ -33,7 +33,7 @@ body[data-tab=Dashboard]:not(.pres) #h:not([hidden])~main>h1+small{display:none}
 #h:has(.lainnya .nb:not([hidden])) .menu::after{content:'';position:absolute;top:6px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:var(--red)}
 #h .nb{position:absolute;top:2px;right:4px;margin:0}
 .lainnya{display:none}
-#h.buka .lainnya{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;position:absolute;left:0;right:0;bottom:100%;padding:16px 8px 8px;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 0 0 100vmax #0006;clip-path:inset(-100vmax -100vmax 0 -100vmax);animation:naik-lembar .22s ease-out}
+#h.buka .lainnya{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;position:absolute;left:0;right:0;bottom:100%;padding:16px 8px 8px;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 0 0 100vmax #0006;clip-path:inset(-100vmax -100vmax 0 -100vmax);animation:naik-lembar var(--motion-dialog) var(--ease-standard)}
 #h.buka .lainnya button{position:relative;min-height:64px}
 
 /* filter & ekspor: satu baris ringkas, isinya di lembar bawah */
@@ -46,7 +46,7 @@ body[data-tab=Dashboard]:not(.pres) #h:not([hidden])~main>h1+small{display:none}
 .lipat-tombol b,.lipat-tombol small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lipat-tombol b{font-size:14px}.lipat-tombol small{font-size:12px}
 .lipat .lipat-isi{display:none}
-.lipat.buka .lipat-isi{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:10px;position:fixed;inset:auto 0 0;z-index:70;max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;margin:0;padding:12px 16px calc(20px + env(safe-area-inset-bottom,0px));background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 0 0 100vmax #0006;animation:naik-lembar .22s ease-out}
+.lipat.buka .lipat-isi{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:10px;position:fixed;inset:auto 0 0;z-index:70;max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;margin:0;padding:12px 16px calc(20px + env(safe-area-inset-bottom,0px));background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 0 0 100vmax #0006;animation:naik-lembar var(--motion-dialog) var(--ease-standard)}
 .lipat-isi>*{flex-shrink:0}
 .lipat-kepala{display:flex;justify-content:space-between;align-items:center;font:700 18px var(--head)}
 .lipat-tutup{border:0;color:var(--red);font:600 15px Inter,sans-serif;min-height:44px}
@@ -69,10 +69,10 @@ body:has(.lipat.buka) #h{z-index:1}
 
 /* dialog, notifikasi, pengaturan = lembar bawah */
 dialog,dialog:has(table){width:100%;max-width:100%;max-height:88dvh;margin:auto auto 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));border-radius:20px 20px 0 0;overscroll-behavior:contain;background:var(--card);color:var(--ink)}
-dialog[open]{animation:naik-lembar .22s ease-out}
+dialog[open]{animation:naik-lembar var(--motion-dialog) var(--ease-standard)}
 dialog::backdrop{background:#0006}
 dialog>button{width:100%;min-height:48px;margin-top:12px}
-#ntf .panel,#set .panel{inset:auto 0 0;width:auto;max-height:80dvh;overflow:auto;border-radius:20px 20px 0 0;padding:12px 12px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 0 0 100vmax #0006;animation:naik-lembar .22s ease-out}
+#ntf .panel,#set .panel{inset:auto 0 0;width:auto;max-height:80dvh;overflow:auto;border-radius:20px 20px 0 0;padding:12px 12px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 0 0 100vmax #0006;animation:naik-lembar var(--motion-dialog) var(--ease-standard)}
 
 /* angka utama */
 .g:has(>.angka){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
