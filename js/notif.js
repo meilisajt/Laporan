@@ -1,9 +1,10 @@
 /* Lonceng notifikasi: update sales + pengingat H-2. Status baca/hapus disimpan di browser ini. */
 (function(){
-let daftar=[],buka=false,kat='Semua',terakhir=0,pemilik='';
+let daftar=[],buka=false,kat='Semua',terakhir=0,sesi='',dimuat=false,galat='',sedang=null,baruLama=null;
+const cadangan={};  // dipakai bila localStorage ditolak/penuh
 const kunci=()=>'ntf:'+D.user.username;
-const status=()=>{try{return JSON.parse(localStorage.getItem(kunci()))||{b:[],h:[]}}catch(e){return {b:[],h:[]}}};
-const simpan=(jenis,ids)=>{const s=status();s[jenis]=[...new Set([...s[jenis],...ids])].slice(-600);try{localStorage.setItem(kunci(),JSON.stringify(s))}catch(e){}gambar()};
+const status=()=>{let s=cadangan[kunci()];if(!s)try{s=JSON.parse(localStorage.getItem(kunci()))}catch(e){}return {b:s?.b||[],h:s?.h||[]}};
+const simpan=(jenis,ids)=>{const s=status();s[jenis]=[...new Set([...s[jenis],...ids])].slice(-600);try{localStorage.setItem(kunci(),JSON.stringify(s));delete cadangan[kunci()]}catch(e){cadangan[kunci()]=s}gambar()};
 const waktu=t=>new Date(t+'T00:00:00+07:00').getTime();
 
 /* pengingat muncul mulai H-2 dari batas, dan tetap ada sampai datanya terisi */
@@ -46,36 +47,94 @@ const semua=()=>{const s=status();return [...daftar.map(n=>({...n,judul:n.aksi==
   isi:`${toko(n.toko)}${n.tanggal?' · '+tg(n.tanggal):''}`,ke:()=>bukaSales(n)})),...pengingat()]
   .filter(n=>!s.h.includes(n.id)).map(n=>({...n,baru:!s.b.includes(n.id)})).sort((a,b)=>b.waktu-a.waktu)};
 
-const kotak=document.createElement('div');kotak.id='ntf';document.body.append(kotak);
-function gambar(){
-  if(!token||!D?.user){kotak.innerHTML='';return}
-  const list=semua(),baru=list.filter(n=>n.baru).length,tampil=list.filter(n=>kat==='Semua'||n.jenis===kat);
-  kotak.innerHTML=`<button data-n="buka" class="lonceng" title="Notifikasi" aria-label="Notifikasi, ${baru} belum dibaca"><i class="fa-solid fa-bell"></i>${baru?`<em>${baru>99?'99+':baru}</em>`:''}</button>`+(buka?`<div class="panel">
-  <div class="bar">${['Semua','Laporan','Video','Pengajuan','Pengingat'].map(k=>`<button data-n="kat" data-v="${k}" class="${k===kat?'on':''}">${k} ${list.filter(n=>n.baru&&(k==='Semua'||n.jenis===k)).length||''}</button>`).join('')}</div>
-  <div class="bar"><button data-n="semuaBaca">Tandai semua dibaca</button><button data-n="semuaHapus">Hapus yang tampil</button></div>
-  ${tampil.map(n=>`<div class="item${n.baru?' baru':''}"><button class="isi" data-n="ke" data-v="${esc(n.id)}"><b>${esc(n.judul)}</b><small>${esc(n.isi)}</small><small>${esc(n.jam)}</small></button>
-  <button data-n="baca" data-v="${esc(n.id)}" title="Tandai dibaca" aria-label="Tandai dibaca"><i class="fa-solid fa-check"></i></button><button data-n="hapus" data-v="${esc(n.id)}" title="Hapus" aria-label="Hapus"><i class="fa-solid fa-trash"></i></button></div>`).join('')||'<p><small>Tidak ada notifikasi.</small></p>'}</div>`:'');
+const kotak=document.createElement('div');kotak.id='ntf';
+kotak.innerHTML=`<button type="button" data-n="buka" class="lonceng" title="Notifikasi" aria-haspopup="dialog" aria-controls="ntf-panel" hidden></button><div class="panel" id="ntf-panel" role="dialog" aria-labelledby="ntf-judul" tabindex="-1" hidden></div><span class="suara" role="status"></span>`;
+document.body.append(kotak);
+const [lonceng,panel,suara]=kotak.children;
+const HP=()=>matchMedia('(max-width:767px)').matches;
+/* server hanya mengirim keputusan pengajuan ke sales, jadi Laporan dan Video selalu kosong untuk sales */
+const kategori=()=>['Semua',...(admin()?['Laporan','Video']:[]),'Pengajuan','Pengingat'];
+const saring=list=>list.filter(n=>kat==='Semua'||n.jenis===kat);
+/* isi hanya ditulis ulang bila berubah, supaya fokus dan posisi gulir tidak hilang saat polling */
+function tulis(el,html){
+  if(el._html===html)return;
+  const f=el.contains(document.activeElement)?document.activeElement:null,gulir=el.querySelector('.daftar')?.scrollTop||0,
+    urut=f?[...el.querySelectorAll(`[data-n="${f.dataset.n}"]`)].indexOf(f):-1;
+  el._html=html;el.innerHTML=html;
+  const d=el.querySelector('.daftar');if(d)d.scrollTop=gulir;
+  if(!f||el===lonceng)return;
+  const sama=[...el.querySelectorAll(`[data-n="${f.dataset.n}"]`)];
+  const ke=sama.find(x=>x.dataset.v===f.dataset.v)||sama[Math.min(urut,sama.length-1)];
+  (ke&&!ke.disabled?ke:el).focus({preventScroll:true});
 }
-kotak.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;e.stopPropagation();const {n,v}=b.dataset;
-  const tampil=()=>semua().filter(x=>kat==='Semua'||x.jenis===kat).map(x=>x.id);
-  if(n==='buka'){buka=!buka;gambar();if(buka)ambil()}
+function keadaan(){
+  if(galat)return `<div class="kabar beda"><span>${galat==='offline'?'Tidak ada koneksi.':'Gagal memperbarui.'} ${dimuat?'Daftar terakhir tetap ditampilkan.':'Aktivitas belum termuat.'}</span><button type="button" data-n="ulang" title="Coba lagi">Coba lagi</button></div>`;
+  return dimuat?'':'<div class="kabar"><span>Memuat notifikasi…</span></div>';
+}
+function gambar(){
+  if(!token||!D?.user){lonceng.hidden=panel.hidden=true;tulis(panel,'');return}
+  const list=semua(),baru=list.filter(n=>n.baru).length,tampil=saring(list),belum=tampil.filter(n=>n.baru).length,
+    cakupan=kat==='Semua'?'semua':kat;
+  lonceng.hidden=false;panel.hidden=!buka;
+  lonceng.setAttribute('aria-expanded',buka);lonceng.setAttribute('aria-label',`Notifikasi, ${baru} belum dibaca`);
+  tulis(lonceng,`<i class="fa-solid fa-bell" aria-hidden="true"></i>${baru?`<em>${baru>99?'99+':baru}</em>`:''}`);
+  // umumkan hanya saat jumlah baru bertambah, bukan setiap polling
+  if(dimuat){if(baruLama!==null&&baru>baruLama)suara.textContent=`${baru} notifikasi belum dibaca`;baruLama=baru}
+  if(!buka)return;
+  panel.setAttribute('aria-modal',HP());
+  tulis(panel,`<div class="kepala"><h2 id="ntf-judul" title="Notifikasi">Notifikasi</h2><small>${baru?baru+' belum dibaca':'Semua sudah dibaca'}</small><button type="button" class="tutup" data-n="tutup" title="Tutup">Tutup</button></div>
+  <div class="bar saringan" role="group" aria-label="Kategori">${kategori().map(k=>{const j=list.filter(n=>n.baru&&(k==='Semua'||n.jenis===k)).length;return `<button type="button" data-n="kat" data-v="${k}" title="${k}${j?', '+j+' belum dibaca':''}" aria-pressed="${k===kat}" class="${k===kat?'on':''}">${k}${j?` <b>${j}</b>`:''}</button>`}).join('')}</div>
+  <div class="bar massal"><button type="button" data-n="semuaBaca" title="Tandai ${cakupan} dibaca" ${belum?'':'disabled'}>Tandai ${cakupan} dibaca</button><button type="button" data-n="semuaHapus" title="Hapus ${cakupan}" ${tampil.length?'':'disabled'}>Hapus ${cakupan}</button></div>
+  ${keadaan()}
+  <div class="daftar">${tampil.map(n=>`<div class="item${n.baru?' baru':''}"><button type="button" class="isi" data-n="ke" data-v="${esc(n.id)}" title="Buka: ${esc(n.judul)}">${n.baru?'<span class="tanda">Baru</span>':''}<b>${esc(n.judul)}</b><small>${esc(n.isi)}</small><small>${esc(n.jam)}</small></button>
+  ${n.baru?`<button type="button" class="aksi" data-n="baca" data-v="${esc(n.id)}" title="Tandai dibaca" aria-label="Tandai dibaca: ${esc(n.judul)}"><i class="fa-solid fa-check" aria-hidden="true"></i></button>`:''}<button type="button" class="aksi" data-n="hapus" data-v="${esc(n.id)}" title="Hapus" aria-label="Hapus: ${esc(n.judul)}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></div>`).join('')
+  ||(dimuat?`<p class="kosong">${kat==='Semua'?'Belum ada notifikasi.':'Tidak ada notifikasi di kategori '+kat+'.'}</p>`:'')}</div>`);
+}
+function tutup(fokus){if(!buka)return;buka=false;gambar();if(fokus)lonceng.focus()}
+kotak.onclick=e=>{const b=e.target.closest('[data-n]');if(!b||b.disabled)return;e.stopPropagation();const {n,v}=b.dataset;
+  if(n==='buka'){if(buka)return tutup();buka=true;gambar();panel.focus();ambil()}
+  else if(n==='tutup')tutup(true);
+  else if(n==='ulang')ambil();
   else if(n==='kat'){kat=v;gambar()}
   else if(n==='baca')simpan('b',[v]);
   else if(n==='hapus')simpan('h',[v]);
-  else if(n==='semuaBaca')simpan('b',tampil());
-  else if(n==='semuaHapus'){if(confirm('Hapus semua notifikasi yang tampil?'))simpan('h',tampil())}
+  else if(n==='semuaBaca')simpan('b',saring(semua()).map(x=>x.id));
+  else if(n==='semuaHapus'){
+    const kena=saring(semua()),ingat=kena.some(x=>x.jenis==='Pengingat');
+    // daftar diambil sebelum konfirmasi, jadi notifikasi yang masuk belakangan tidak ikut terhapus
+    if(confirm(`Hapus ${kena.length} notifikasi ${kat==='Semua'?'dari semua kategori':'kategori '+kat} di perangkat ini?${ingat?' Pengingat yang dihapus tidak muncul lagi walau datanya belum diisi.':''}`))simpan('h',kena.map(x=>x.id))}
   else{const x=semua().find(y=>y.id===v);if(!x)return;buka=false;simpan('b',[v]);x.ke()}};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&buka){buka=false;gambar();kotak.querySelector('.lonceng')?.focus()}});
+document.addEventListener('keydown',e=>{
+  if(!buka)return;
+  if(e.key==='Escape')return tutup(true);
+  if(e.key!=='Tab'||!HP())return;  // lembar bawah di HP: Tab berputar di dalam
+  const f=[...panel.querySelectorAll('button:not(:disabled)')].filter(x=>x.getClientRects().length),ujung=e.shiftKey?f[0]:f.at(-1);
+  if(document.activeElement===ujung||!panel.contains(document.activeElement)){e.preventDefault();(e.shiftKey?f.at(-1):f[0])?.focus()}
+});
 /* fetch langsung supaya tidak memunculkan layar "Memproses" */
 async function ambil(){
-  if(!token||!D?.user)return;terakhir=Date.now();
-  try{const r=await(await fetch(api,{method:'POST',body:JSON.stringify({aksi:'notif',token,data:{}})})).json();if(r.ok){daftar=r.data;gambar()}}catch(e){}
+  if(!token||!D?.user||sedang===token)return;
+  const punya=token,henti=new AbortController(),jam=setTimeout(()=>henti.abort(),60000);
+  sedang=punya;terakhir=Date.now();
+  try{
+    const r=await(await fetch(api,{method:'POST',body:JSON.stringify({aksi:'notif',token:punya,data:{}}),signal:henti.signal})).json();
+    if(punya!==token)return;  // jawaban sesi lama dibuang
+    if(!r.ok){if(/Sesi habis/.test(r.pesan))return keluar();throw Error(r.pesan)}
+    if(!Array.isArray(r.data))throw Error('Jawaban notif tidak dikenal');
+    daftar=r.data;dimuat=true;galat='';gambar();
+  }catch(e){if(punya===token){galat=navigator.onLine===false?'offline':'gagal';console.warn('notif:',e.message);gambar()}}
+  finally{clearTimeout(jam);if(sedang===punya)sedang=null}
 }
-/* klik di luar panel = tertutup */
-document.addEventListener('click',e=>{if(buka&&!e.target.closest('#ntf')){buka=false;gambar()}},true);
+const segarkan=()=>{if(!document.hidden&&Date.now()-terakhir>60000)ambil()};
+/* klik di luar panel = tertutup. Di HP ketukan pada area gelap tidak diteruskan ke elemen di baliknya */
+document.addEventListener('click',e=>{if(!buka||e.target.closest('#ntf'))return;if(HP()){e.stopPropagation();e.preventDefault()}tutup()},true);
+const kosongkan=()=>{daftar=[];buka=false;kat='Semua';dimuat=false;galat='';terakhir=0;baruLama=null;suara.textContent=''};
 const renderAsli=render;
-render=function(){renderAsli();if(!D?.user)return;if(pemilik!==D.user.username){pemilik=D.user.username;daftar=[];terakhir=0}gambar();if(Date.now()-terakhir>60000)ambil()};
+render=function(){renderAsli();if(!D?.user)return;if(sesi!==token){sesi=token;kosongkan()}gambar();segarkan()};
 const keluarAsli=keluar;
-keluar=function(){buka=false;daftar=[];pemilik='';kotak.innerHTML='';keluarAsli()};
-setInterval(ambil,120000);
+keluar=function(){kosongkan();sesi='';lonceng.hidden=panel.hidden=true;tulis(panel,'');keluarAsli()};
+setInterval(()=>{if(!document.hidden)ambil()},120000);
+document.addEventListener('visibilitychange',segarkan);
+addEventListener('online',ambil);
+addEventListener('offline',()=>{if(token&&D?.user){galat='offline';gambar()}});
 })();
