@@ -320,3 +320,5 @@ button.p.sibuk::after{border-color:#fff;border-top-color:transparent}
 /* angka yang nilainya berubah; diatur ulang oleh aturan prefers-reduced-motion */
 .angka b.berubah{animation:muncul var(--motion-data) var(--ease-standard)}
 @media(prefers-reduced-motion:reduce){.angka b.berubah{animation:none}}
+
+[data-theme=dark] .ok,[data-theme=dark] .ck-hari small.ok{color:#7fd6a8}
