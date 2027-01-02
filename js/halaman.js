@@ -197,8 +197,18 @@ function halamanAjuan(){
   return `<h1>Pengajuan</h1>${admin()?'':`<p>${on(ajukan,'Buat pengajuan','p')}</p><h2 class="seksi">Kalender laporan saya</h2><div class="c">${kalender()}</div>`}<h2 class="seksi">Daftar pengajuan</h2><div class="c">${tbl(['Tanggal','Toko','Pemohon','Alasan','Diajukan','Status',''],urut.map(p=>[tg(p.tanggal_data),esc(toko(p.toko_kode)),esc(namaUser(p.pemohon)),esc(p.alasan),esc(p.waktu_ajuan),`<span class="tag">${p.status==='DISETUJUI'&&p.terisi?'SUDAH DIISI':esc(p.status)}</span>`+(p.catatan_admin?'<br><small>'+esc(p.catatan_admin)+'</small>':''),tombol(p)]))}</div>`;
 }
 /* cek pengajuan baru tiap 2 menit tanpa mengganggu isian */
-setInterval(async()=>{if(!token||!D)return;try{const r=await(await fetch(api,{method:'POST',body:JSON.stringify({aksi:'data',token,data:{bulan,...rentang}})})).json();
-  if(!r.ok)return;D.pengajuan=r.data.pengajuan;const n=perluTindakan(),b=$('#nb');if(b){b.textContent=n;b.hidden=!n}}catch(e){}},120000);
+let cekSedang=null,cekTerakhir=Date.now();
+async function cekAjuan(){
+  if(document.hidden||!token||!D?.user||cekSedang===token)return;
+  const punya=token;cekSedang=punya;cekTerakhir=Date.now();
+  try{const r=await(await fetch(api,{method:'POST',body:JSON.stringify({aksi:'data',token:punya,data:{bulan,...rentang}}),signal:AbortSignal.timeout(60000)})).json();
+    if(punya!==token||!D?.user||!r.ok)return;  // jawaban sesi lama tidak boleh menimpa akun baru
+    D.pengajuan=r.data.pengajuan;const n=perluTindakan(),b=$('#nb');if(b){b.textContent=n;b.hidden=!n}
+  }catch(e){console.warn('cek pengajuan:',e.message)}
+  finally{if(cekSedang===punya)cekSedang=null}
+}
+setInterval(cekAjuan,120000);
+document.addEventListener('visibilitychange',()=>{if(Date.now()-cekTerakhir>120000)cekAjuan()});
 const flashLink=l=>[l.link_flash_sale,l.link_flash_sale_2,l.link_flash_sale_3].filter(Boolean);
 const deret=(a,label)=>a.map((u,i)=>link(u,label+' '+(i+1))).join(' · ')||'-';
 /* laporan + link video per toko dan tanggal, ditambah draft yang belum dikirim */
