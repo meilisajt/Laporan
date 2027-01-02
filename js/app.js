@@ -80,7 +80,9 @@ document.addEventListener('input',e=>{if(e.target.dataset.rp!==undefined)e.targe
 document.addEventListener('paste',e=>{if(e.target.dataset.rp===undefined)return;e.preventDefault();
   e.target.value=ribuan(e.clipboardData.getData('text').replace(/rp\.?|idr|\s/gi,'').replace(/,-$/,'').replace(/[.,]\d{1,2}$/,''))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)aksi[b.dataset.a]()});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('td[data-a],div[data-a]'))aksi[e.target.dataset.a]()});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('td[data-a],div[data-a]')){e.preventDefault();aksi[e.target.dataset.a]()}});
+/* setiap dialog diberi nama dari judulnya, untuk pembaca layar */
+new MutationObserver(()=>{const d=$('#d'),h=d.querySelector('h2');if(h){h.id='judul-dialog';d.setAttribute('aria-labelledby',h.id)}else d.removeAttribute('aria-labelledby')}).observe($('#d'),{childList:true,subtree:true});
 addEventListener('offline',()=>pesan('Tidak ada koneksi. Jangan tutup halaman, kirim lagi setelah tersambung.',1));
 const opsiToko=()=>D.toko.map(t=>[t.toko_kode,t.nama_toko]);
 const ik=n=>`<i class="ai ai-${n}" aria-hidden="true"></i>`;

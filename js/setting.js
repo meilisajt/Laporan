@@ -41,7 +41,7 @@ const aksiSet={
 kotak.onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;buka=k==='buka'&&!buka;if(k!=='buka')aksiSet[k](b);gambar()};
 /* klik di luar atau Esc = tertutup */
 document.addEventListener('click',e=>{if(buka&&!e.target.closest('#set')){buka=false;gambar()}},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&buka){buka=false;gambar()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&buka){buka=false;gambar();kotak.querySelector('.roda')?.focus()}});
 gambar=(asli=>()=>{if(D?.user)asli();else kotak.innerHTML=''})(gambar);
 const renderLama=render;render=function(){renderLama();gambar()};
 })();

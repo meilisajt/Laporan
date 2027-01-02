@@ -46,6 +46,8 @@ function tanpaGrafik(id,ada){
   if(p)c.outerHTML=`<div class="kosong"><il-state nama="${typeof Chart==='undefined'?'error-state':'no-data'}"></il-state><p>${p}</p></div>`;else Chart.defaults.font.family='Inter,system-ui,sans-serif';
   return !!p;
 }
+/* isi grafik sebagai teks, untuk pembaca layar */
+function ringkasanGrafik(id,baris){const c=$('#'+id);c.setAttribute('role','img');c.setAttribute('aria-label','Grafik. '+baris.join('; '))}
 const warnaTema=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const dataGrafik={};
 function gerakGrafik(id,isi){
@@ -54,6 +56,7 @@ function gerakGrafik(id,isi){
 }
 function batang(id,labels,data,format,datar,klik){
   if(tanpaGrafik(id,data.some(v=>v!==null)))return;
+  ringkasanGrafik(id,labels.map((l,i)=>l+': '+(data[i]===null?'belum ada data':format(data[i]))));
   const g=new Chart($('#'+id),{type:'bar',plugins:[labelBatang],data:{labels,datasets:[{data,backgroundColor:'#bf2025',borderRadius:4,maxBarThickness:datar?22:140}]},
     options:{indexAxis:datar?'y':'x',animation:gerakGrafik(id,[labels,data]),maintainAspectRatio:false,layout:{padding:datar?{right:60}:{top:22}},
       ...klikGrafik(klik,datar),
@@ -66,6 +69,8 @@ const klikGrafik=(klik,datar)=>({interaction:{mode:'index',intersect:false,axis:
   onHover:(e,x)=>e.native.target.style.cursor=x.length?'pointer':'default',onClick:(e,x)=>{if(x.length&&klik)klik(x[0].index)}});
 function garis(T,klik){
   if(tanpaGrafik('g2',[...T.a,...T.b].some(x=>x.ada)))return;
+  const isi=(judul,s)=>judul+': '+(s.filter(x=>x.ada).map(x=>tg(x.t)+' '+rp(x.omzet||0)).join(', ')||'belum ada data');
+  ringkasanGrafik('g2',[isi('Periode ini',T.a),isi('Periode sebelumnya',T.b)]);
   const n=Math.max(T.a.length,T.b.length),i=Array.from({length:n},(_,k)=>k);
   grafik.push(new Chart($('#g2'),{type:'line',data:{labels:i.map(k=>T.a[k]?tgPendek(T.a[k].t):'+'+(k+1-T.a.length)),datasets:[
       {label:'Periode ini',data:i.map(k=>T.a[k]?.ada?T.a[k].omzet:null),borderColor:'#bf2025',backgroundColor:'#bf202522',fill:true,spanGaps:true},

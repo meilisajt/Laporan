@@ -3,10 +3,10 @@
 const gaya=document.createElement('style');
 gaya.textContent=`#fp{position:relative;display:inline-block}#fpb{min-width:min(400px,80vw);text-align:left}#fpb b{margin-right:14px}
 .fsp{position:absolute;top:calc(100% + 4px);left:0;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 32px #0003;width:max-content;max-width:92vw}
-.fsp .badan{display:flex}.fsp button{border:0;background:none;border-radius:4px}.fsp .kaki{display:flex;gap:10px;align-items:center;justify-content:flex-end;border-top:1px solid var(--line);padding:10px 14px}.fsp .kaki small{margin-right:auto}.fsp .kaki .p{background:#ee4d2d;color:#fff;padding:8px 16px}
-.fsp .menu-f{display:flex;flex-direction:column;border-right:1px solid var(--line);padding:12px 0;width:210px}.fsp .menu-f button{text-align:left;padding:10px 16px}.fsp .menu-f button.on{background:none;color:#ee4d2d;font-weight:700}
+.fsp .badan{display:flex}.fsp button{border:0;background:none;border-radius:4px}.fsp .kaki{display:flex;gap:10px;align-items:center;justify-content:flex-end;border-top:1px solid var(--line);padding:10px 14px}.fsp .kaki small{margin-right:auto}.fsp .kaki .p{background:var(--red);color:#fff;padding:8px 16px}
+.fsp .menu-f{display:flex;flex-direction:column;border-right:1px solid var(--line);padding:12px 0;width:210px}.fsp .menu-f button{text-align:left;padding:10px 16px}.fsp .menu-f button.on{background:none;color:var(--red);font-weight:700}
 .fsp .bl{padding:10px 14px;width:300px}.fsp .kpl{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center}.fsp .petak{display:grid;grid-template-columns:repeat(7,1fr);row-gap:6px;text-align:center;margin-top:8px}.fsp .petak button{padding:6px 0;border-radius:0}
-.fsp .petak button.di{background:var(--soft);color:var(--ink)}.fsp .petak button.ujung{background:#ee4d2d;color:#fff;border-radius:4px}.fsp button:disabled{opacity:.3}
+.fsp .petak button.di{background:var(--soft);color:var(--ink)}.fsp .petak button.ujung{background:var(--red);color:#fff;border-radius:4px}.fsp button:disabled{opacity:.3}
 @media(max-width:760px){.fsp{width:min(300px,92vw);max-height:70vh;overflow:auto}.fsp .badan{flex-direction:column}.fsp .menu-f{display:grid;grid-template-columns:1fr 1fr;border:0;width:auto;padding:4px 0}.fsp .menu-f small{display:none}.fsp .bl{width:auto}.fsp .kaki{flex-wrap:wrap;position:sticky;bottom:0;background:var(--card)}}`;
 document.head.append(gaya);
 
@@ -134,7 +134,7 @@ function hitung(){
     return x});
   const s=f=>total(baris,f),r=inputSales(ids,dari,sampai),isi=s(x=>x.isi),leng=s(x=>x.lengkap),dasar=s(x=>x.dasar),jete=s(x=>x.jete),all=s(x=>x.capai),it=total(r,l=>l.iklan);
   const roas=(o,i)=>i?(o/i).toLocaleString('id-ID',{maximumFractionDigits:1}):'-';
-  const hari=KPI.hari(dari,sampai),harian=hari.map(t=>total(r.filter(l=>l.t===t),omzetNet)||null);
+  const hari=KPI.hari(dari,sampai),harian=hari.map(t=>{const x=r.filter(l=>l.t===t);return x.length?total(x,omzetNet):null});
   return {dari,sampai,ids,minggu,baris,r,isi,leng,dasar,jete,all,it,roas,hari,harian};
 }
 function dashRentang(){

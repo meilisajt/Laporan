@@ -135,18 +135,18 @@ async function muatLog(o){
   try{const r=await call('log',{offset:o,...cariLog});
     $('#log').innerHTML=tbl(['Waktu','Aktivitas'],r.baris.map(l=>[esc(l.waktu),cerita(l)]))+(o?on(()=>muatLog(o-50),'Lebih baru'):'')+(o+50<r.total?on(()=>muatLog(o+50),'Lebih lama'):'');
     if(!r.baris.length&&Object.values(cariLog).some(Boolean))$('#log').innerHTML='<il-state nama="empty-search"></il-state><p class="kosong">Tidak ada aktivitas yang cocok.</p>';
-  }catch(e){$('#log').innerHTML=`<il-state nama="error-state"></il-state><p class="kosong">${esc(e.message)}</p>`}
+  }catch(e){$('#log').innerHTML=`<il-state nama="error-state"></il-state><p class="kosong">${esc(e.message)}</p><button type="button" onclick="render()">Coba lagi</button>`}
 }
 function halamanLog(){
   setTimeout(()=>{muatLog(0);$('#fl').onsubmit=e=>{e.preventDefault();cariLog={...cariLog,...Object.fromEntries(new FormData(e.target))};muatLog(0)}});
-  return `<h1>Riwayat aktivitas</h1><form class="bar" id="fl">${window.pemilihLog?pemilihLog():''}<input name="cari" placeholder="Cari nama, toko, aksi" value="${esc(cariLog.cari||'')}"><button class="p">Cari</button></form><div class="c" id="log">Memuat…</div>`;
+  return `<h1>Riwayat aktivitas</h1><form class="bar" id="fl">${window.pemilihLog?pemilihLog():''}<input name="cari" placeholder="Cari nama, toko, aksi" value="${esc(cariLog.cari||'')}"><button class="p">Cari</button></form><div class="c" id="log">${rangka()}</div>`;
 }
 /* KPI dan peringatan link */
 let K=[];
 const rinciK=(p,kunci,judul)=>p[kunci].length?on(()=>dialog(judul+' '+esc(namaUser(p.username)),tbl(['Tanggal data','Toko',kunci==='pengajuan'?'Status':'Waktu unggah'],p[kunci].map(x=>[tg(x.tanggal),esc(toko(x.toko_kode)),esc(x.waktu)]))),p[kunci].length,'angka-link'):'0';
 function kinerja(judul,gambar){
-  setTimeout(async()=>{try{K=await call('kinerja',{bulan:D.bulan});$('#kn').innerHTML=gambar()}catch(e){$('#kn').textContent=e.message}});
-  return `<h1>${judul}</h1><div class="bar">${window.pemilihBulan?pemilihBulan():''}</div><div id="kn">Memuat…</div>`;
+  setTimeout(async()=>{try{K=await call('kinerja',{bulan:D.bulan});$('#kn').innerHTML=gambar()}catch(e){if($('#kn'))$('#kn').innerHTML=`<il-state nama="error-state"></il-state><p class="kosong">${esc(e.message)}</p><button type="button" onclick="render()">Coba lagi</button>`}});
+  return `<h1>${judul}</h1><div class="bar">${window.pemilihBulan?pemilihBulan():''}</div><div id="kn">${rangka()}</div>`;
 }
 const ada=v=>v!==''&&v!==undefined;
 const nilaiK=(isi,gagal)=>gagal===null?isi:`<span class="${gagal?'beda':'ok'}">${isi} ${gagal?'✗':'✓'}</span>`;
@@ -237,6 +237,7 @@ function render(){
   $('#h').hidden=false;
   const menu=tabs.filter(t=>t!=='Log').map(t=>on(()=>{tab=t;$('#h').classList.remove('buka');if(t==='Dashboard'&&rentang.nama)return gantiBulan(D.bulan);render()},`<i class="fa-solid fa-${halaman[t][0]}"></i>${t}${t==='Pengajuan'?`<em class="nb" id="nb" ${perluTindakan()?'':'hidden'}>${perluTindakan()}</em>`:''}`,t===tab?'on':''));
   $('#h').innerHTML=`<b><img src="assets/brand/logo-${document.documentElement.dataset.theme==='dark'?'dark':'light'}.svg" alt="Laporan Sales" width="160" height="36" onerror="this.replaceWith(this.alt)"></b>${menu.slice(0,3).join('')}<div class="lainnya">${menu.slice(3).join('')}</div>${on(()=>$('#h').classList.toggle('buka'),'<i class="fa-solid fa-ellipsis"></i>Lainnya','menu')}`;
+  $('#h .on')?.setAttribute('aria-current','page');
   $('#m').innerHTML=halaman[tab][1]();
   tandaiAngka();
   if($('#bl'))$('#bl').onchange=e=>gantiBulan(e.target.value);

@@ -31,7 +31,7 @@ async function muatCek(gambar,dari,sampai){
     d.salah=orang.flatMap(p=>p.ditolak.filter(dalam).map(x=>({...x,oleh:p.username})));
     d.ulang=orang.flatMap(p=>p.ulang.filter(dalam).map(x=>({...x,oleh:p.username})));
     Object.assign(d,{dari,sampai});cek.d=d;gambar();
-  }catch(e){const x=$('#cek');if(x&&n===cek.n)x.innerHTML=`<il-state nama="error-state"></il-state><p class="kosong">${esc(e.message)}</p>`}
+  }catch(e){const x=$('#cek');if(x&&n===cek.n)x.innerHTML=`<il-state nama="error-state"></il-state><p class="kosong">${esc(e.message)}</p><button type="button" onclick="render()">Coba lagi</button>`}
 }
 const HARI=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
 const ikon=n=>`<i class="fa-solid fa-${n}" aria-hidden="true"></i>`;
@@ -121,7 +121,7 @@ function halamanCek(){
   const r=rentangCek();setTimeout(()=>muatCek(gambarCek,r.dari,r.sampai));
   const nama=D.toko.find(t=>t.toko_kode===saring.toko)?.nama_toko||'Semua toko';
   const jenis=(new Date(r.sampai)-new Date(r.dari))/864e5<14?`<select id="ck-jns" aria-label="Jenis link"><option value="fs" ${cek.jns==='fs'?'selected':''}>Flash sale</option><option value="video" ${cek.jns==='video'?'selected':''}>Video</option></select>`:'';
-  return `<h1>Video dan Flash Sale</h1><small>${esc(nama)} · ${tg(r.dari)} sampai ${tg(r.sampai)}</small>${window.barisFilterCek?barisFilterCek(jenis):''}<div id="cek"><p>Memuat…</p></div>`}
+  return `<h1>Video dan Flash Sale</h1><small>${esc(nama)} · ${tg(r.dari)} sampai ${tg(r.sampai)}</small>${window.barisFilterCek?barisFilterCek(jenis):''}<div id="cek">${rangka()}</div>`}
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-sel],[data-hari],[data-km]');if(!b)return;const s=b.dataset;
   if(s.km){kpiMode=s.km;render()}else if(!cek.d)return;
@@ -136,4 +136,4 @@ halaman.Link[1]=halamanCek;
 if(halaman.KPI){const perSales=halaman.KPI[1];halaman.KPI[1]=()=>{
   const pilih=`<div class="bar"><button type="button" data-km="toko" class="${kpiMode==='toko'?'p':''}">Per toko</button><button type="button" data-km="sales" class="${kpiMode==='sales'?'p':''}">Per sales</button></div>`;
   if(kpiMode==='sales')return pilih+perSales();
-  setTimeout(()=>muatCek(kpiToko));return `<h1>KPI toko</h1>${pilih}${kepalaBulan()}<div id="cek"><p>Memuat…</p></div>${selisihKpi()}`}}
+  setTimeout(()=>muatCek(kpiToko));return `<h1>KPI toko</h1>${pilih}${kepalaBulan()}<div id="cek">${rangka()}</div>${selisihKpi()}`}}

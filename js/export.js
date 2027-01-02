@@ -7,10 +7,10 @@ function snapshot(){
      :t('Capaian per toko',['Toko','Target','Pencapaian','Target (%)','Sisa target','Lebih','Video','Flash sale'],['s','rp','rp','pc','rp','rp','pc','pc'],R.toko.map(x=>[toko(x.k),x.target||null,x.omzet,x.persen,x.sisa,x.lebih,x.video.persen,x.flash.persen])),
     t('Tren harian (input sales)',['Tanggal','Omzet','Tanggal pembanding','Omzet pembanding'],['s','rp','s','rp'],T.a.map((x,i)=>[x.t,x.omzet,T.b[i]?.t??'',T.b[i]?.omzet??null])),
     ...(w?[]:[t('Omzet per minggu',['Minggu','Omzet bersih'],['s','rp'],R.perMinggu.map(m=>['Minggu '+m.w,m.omzet]))])];
-  const grafik=[w?{judul:'Omzet bersih harian',jenis:'bar',label:R.perHari.map(h=>tgPendek(h.t)),seri:[['Omzet',R.perHari.map(h=>h.omzet||null)]]}
+  const grafik=[w?{judul:'Omzet bersih harian',jenis:'bar',label:R.perHari.map(h=>tgPendek(h.t)),seri:[['Omzet',R.perHari.map(h=>inputSales(ids,h.t,h.t).length?h.omzet:null)]]}
       :{judul:'Omzet bersih per minggu',jenis:'bar',label:R.perMinggu.map(m=>'Minggu '+m.w),seri:[['Omzet',R.perMinggu.map(m=>m.omzet)]]},
     {judul:'Tren input sales: periode ini dan sebelumnya',jenis:'line',label:T.a.map(x=>tgPendek(x.t)),seri:[['Periode ini',T.a.map(x=>x.ada?x.omzet:null)],['Sebelumnya',T.a.map((_,i)=>T.b[i]?.ada?T.b[i].omzet:null)]]},
-    ...(w?[{judul:'Capaian target bulan sampai minggu '+w+' (%)',jenis:'bar',datar:true,label:R.toko.map(x=>toko(x.k)),seri:[['Capaian',R.toko.map(x=>{const p=KPI.setelahMinggu(D.analitik,x,ym,w).persen;return p===null?null:Math.round(p*100)})]]}]:[])];
+    ...(w?[{judul:'Capaian target bulan sampai minggu '+w+' (%)',jenis:'bar',datar:true,label:R.toko.map(x=>toko(x.k)),seri:[['Capaian',R.toko.map(x=>{const p=KPI.setelahMinggu(D.analitik,x,ym,w).persen;return p===null?null:Math.floor(p*100+1e-6)})]]}]:[])];
   return tanpaJete({grafik,judul:M.judul,periode:M.periode,filter:(adaMono()?namaKelompok()+' | ':'')+'Toko: '+(M.ids.length===1?toko(M.ids[0]):'semua'),dibuat:new Date().toLocaleString('id-ID'),
     nama:(w?'Laporan_Mingguan_'+ym+'_M'+w:'Laporan_Bulanan_'+ym),tabel});
 }
@@ -25,7 +25,7 @@ function tanpaJete(S){
   });
   return S;
 }
-const tampilNilai=(v,tipe)=>v===null||v===undefined?'-':tipe==='rp'?rp(Math.round(v)):tipe==='pc'?pc(v):tipe==='x1'?v.toFixed(1):tipe==='n'?rb(v):String(v);
+const tampilNilai=(v,tipe)=>v===null||v===undefined?'-':tipe==='rp'?rp(Math.round(v)):tipe==='pc'?persen(v):tipe==='x1'?v.toLocaleString('id-ID',{maximumFractionDigits:1}):tipe==='n'?rb(v):String(v);
 const sel_=(tb,r,i)=>tampilNilai(r[i],tb.tipe[i]==='x'?r[2]:tb.tipe[i]);
 function unduh(blob,nama){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const muatSkrip=src=>new Promise((ok,gagal)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();gagal(Error('Gagal memuat library. Periksa koneksi.'))};document.head.append(s)});
