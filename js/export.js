@@ -25,8 +25,8 @@ function tanpaJete(S){
   });
   return S;
 }
-const tampilNilai=(v,tipe)=>v===null||v===undefined?'-':tipe==='rp'?rp(Math.round(v)):tipe==='pc'?persen(v):tipe==='x1'?v.toLocaleString('id-ID',{maximumFractionDigits:1}):tipe==='n'?rb(v):String(v);
-const sel_=(tb,r,i)=>tampilNilai(r[i],tb.tipe[i]==='x'?r[2]:tb.tipe[i]);
+const tampilNilai=(v,tipe)=>v===null||v===undefined?'-':tipe==='rp'?rp(Math.round(v)):tipe==='porsi'?pc(v):tipe==='pc'?persen(v):tipe==='x1'?v.toLocaleString('id-ID',{maximumFractionDigits:1}):tipe==='n'?rb(v):/^\d{4}-\d\d-\d\d$/.test(v)?tg(v):String(v);
+const sel_=(tb,r,i)=>tampilNilai(r[i],tb.tipe[i]==='x'?(r[2]==='pc'?'porsi':r[2]):tb.tipe[i]);
 function unduh(blob,nama){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const muatSkrip=src=>new Promise((ok,gagal)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();gagal(Error('Gagal memuat library. Periksa koneksi.'))};document.head.append(s)});
 const CDN='https://cdn.jsdelivr.net/npm/';
@@ -39,7 +39,7 @@ function gambarGrafik(g){
   const url=c.toDataURL('image/png');chart.destroy();return url;
 }
 function csv(S){
-  const q=v=>{let s=String(v??'');if(typeof v==='string'&&/^[=+\-@]/.test(s))s="'"+s;if(typeof v==='number'&&!Number.isInteger(v))s=String(Math.round(v*1e4)/1e4).replace('.',',');return '"'+s.replace(/"/g,'""')+'"'};
+  const q=v=>{let s=String(v??'');if(typeof v==='string'&&/^[=+\-@\t\r]/.test(s))s="'"+s;if(typeof v==='number'&&!Number.isInteger(v))s=String(Math.round(v*1e4)/1e4).replace('.',',');return '"'+s.replace(/"/g,'""')+'"'};
   return [['Periode',S.periode],['Filter',S.filter],['Dibuat',S.dibuat],...S.tabel.flatMap(t=>[[],[t.judul],t.kolom,...t.baris.map(r=>t.kolom.map((_,i)=>r[i]))])].map(r=>r.map(q).join(';')).join('\r\n');
 }
 async function excel(S){
@@ -50,8 +50,10 @@ async function excel(S){
     wg.addImage(wb.addImage({base64:gambarGrafik(g),extension:'png'}),{tl:{col:0,row:i*24+1},ext:{width:880,height:336}})});
   S.tabel.forEach(t=>{const ws=wb.addWorksheet(t.judul.slice(0,31),{views:[{state:'frozen',ySplit:4}]});
     ws.addRow([S.periode]);ws.addRow([S.filter+' | Dibuat '+S.dibuat]);ws.addRow([]);
-    const h=ws.addRow(t.kolom);h.font={bold:true,color:{argb:'FFFFFFFF'}};h.eachCell(c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD40000'}});
-    t.baris.forEach(r=>{const row=ws.addRow(t.kolom.map((_,i)=>r[i]??'-'));t.tipe.forEach((p,i)=>{const f=fmt[p==='x'?r[2]:p];if(f)row.getCell(i+1).numFmt=f})});
+    const h=ws.addRow(t.kolom);h.font={bold:true,color:{argb:'FFFFFFFF'}};h.eachCell(c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFBF2025'}});
+    t.baris.forEach(r=>{const row=ws.addRow(t.kolom.map((_,i)=>r[i]??'-'));t.tipe.forEach((p,i)=>{const f=fmt[p==='x'?r[2]:p];if(f)row.getCell(i+1).numFmt=f});
+      /* tanggal disimpan sebagai tanggal Excel, bukan teks */
+      r.forEach((v,i)=>{if(i<t.kolom.length&&/^\d{4}-\d\d-\d\d$/.test(v)){const c=row.getCell(i+1);c.value=new Date(v+'T00:00:00Z');c.numFmt='dd/mm/yyyy'}})});
     ws.columns.forEach((c,i)=>c.width=i?18:42)});
   unduh(new Blob([await wb.xlsx.writeBuffer()]),S.nama+'.xlsx');
 }
@@ -62,8 +64,9 @@ async function pdf(S){
   let y=32;
   S.grafik.forEach(g=>{if(y+100>200){doc.addPage();y=15}doc.setFontSize(12);doc.text(g.judul,14,y);doc.addImage(gambarGrafik(g),'PNG',14,y+3,240,91.6);y+=104});
   if(S.tabel.length){doc.addPage();y=15}
-  S.tabel.forEach(t=>{if(y>180){doc.addPage();y=15}doc.setFontSize(12);doc.text(t.judul,14,y);
-    const opsi={startY:y+3,head:[t.kolom],body:t.baris.map(r=>t.kolom.map((_,i)=>sel_(t,r,i).replace('−','-'))),headStyles:{fillColor:[212,0,0]},styles:{fontSize:8}};
+  S.tabel.forEach(t=>{/* judul tabel tidak boleh tertinggal sendirian di akhir halaman */
+    if(y+Math.min(t.baris.length+1,8)*8>190){doc.addPage();y=15}doc.setFontSize(12);doc.text(t.judul,14,y);
+    const opsi={startY:y+3,head:[t.kolom],body:t.baris.map(r=>t.kolom.map((_,i)=>sel_(t,r,i).replace('−','-'))),headStyles:{fillColor:[191,32,37]},styles:{fontSize:8}};
     doc.autoTable?doc.autoTable(opsi):window.autoTable(doc,opsi);y=doc.lastAutoTable.finalY+10});
   const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.text(i+' / '+n,283,204,{align:'right'})}
   unduh(doc.output('blob'),S.nama+'.pdf');
@@ -81,6 +84,8 @@ function presentasi(){
   document.documentElement.requestFullscreen?.().catch(()=>{});
 }
 addEventListener('keydown',e=>{if(e.key==='Escape')akhiriPresentasi()});
+/* Esc saat layar penuh ditangani browser, jadi mode presentasi ikut ditutup dari sini */
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('pres'))akhiriPresentasi()});
 /* tautan lihat tanpa login (dikelola admin) */
 async function bagikan(){
   try{const r=await call('tautan',{});

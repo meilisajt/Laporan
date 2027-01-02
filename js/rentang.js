@@ -158,7 +158,7 @@ snapshot=function(){
   return tanpaJete({judul:'Laporan Rentang Tanggal',periode:tg(h.dari)+' sampai '+tg(h.sampai),filter:(adaMono()?namaKelompok()+' | ':'')+'Toko: '+(h.ids.length===1?toko(h.ids[0]):'semua'),dibuat:new Date().toLocaleString('id-ID'),nama:'Laporan_'+h.dari+'_'+h.sampai,
     grafik:[{judul:'Omzet bersih harian (input sales)',jenis:'bar',label:h.hari.map(tgPendek),seri:[['Omzet',h.harian]]}],
     tabel:[t('Ringkasan',['Angka','Nilai'],['s','x'],[['Omzet All Brand',h.r.length||h.isi?h.all:null,'rp'],['Omzet JETE',h.leng?h.jete:null,'rp'],['Omzet non-JETE',h.leng?h.dasar-h.jete:null,'rp'],['Porsi JETE',h.dasar?h.jete/h.dasar:null,'pc'],['Total order',h.r.length?jml_(l=>l.order):null,'n'],['Pengunjung',h.r.length?jml_(l=>l.pengunjung):null,'n'],['Biaya iklan',h.r.length?jml_(l=>l.iklan):null,'rp'],['ROAS',h.it?h.all/h.it:null,'x1']]),
-      t('Per toko',['Toko','All Brand','JETE','Input sales','Order','Pengunjung','Biaya iklan'],['s','rp','rp','rp','n','n','rp'],h.baris.map(x=>[toko(x.k),x.ada?x.capai:null,x.lengkap?x.jete:null,x.r.length?total(x.r,omzetNet):null,x.r.length?total(x.r,l=>l.order):null,x.r.length?total(x.r,l=>l.pengunjung):null,x.r.length?total(x.r,l=>l.iklan):null]))]});
+      t('Per toko',['Toko','All Brand','JETE','Input sales','Order','Pengunjung','Biaya iklan','ROAS'],['s','rp','rp','rp','n','n','rp','x1'],h.baris.map(x=>[toko(x.k),x.ada?x.capai:null,x.lengkap?x.jete:null,x.r.length?total(x.r,omzetNet):null,x.r.length?total(x.r,l=>l.order):null,x.r.length?total(x.r,l=>l.pengunjung):null,x.r.length?total(x.r,l=>l.iklan):null,total(x.r,l=>l.iklan)?x.capai/total(x.r,l=>l.iklan):null]))]});
 };
 
 /* klik di luar popup = tertutup (dialog rincian dan menu Lainnya) */
