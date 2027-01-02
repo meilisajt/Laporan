@@ -316,3 +316,7 @@ button.p.sibuk::after{border-color:#fff;border-top-color:transparent}
 
 /* Dashboard: omzet utama lebih cepat terbaca daripada angka pendukung */
 @media screen and (min-width:1200px){body[data-tab=Dashboard] .g>.angka:first-child{grid-column:1/-1;border-color:var(--red)}body[data-tab=Dashboard] .g>.angka:first-child b{font-size:34px}}
+
+/* angka yang nilainya berubah; diatur ulang oleh aturan prefers-reduced-motion */
+.angka b.berubah{animation:muncul var(--motion-data) var(--ease-standard)}
+@media(prefers-reduced-motion:reduce){.angka b.berubah{animation:none}}
