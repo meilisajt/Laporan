@@ -30,12 +30,24 @@ async function togglePush(){
     await daftarkanPush();pesan('Notifikasi aktif di perangkat ini');
   }catch(e){pesan(e.message,1)}
 }
-/* klik notifikasi: hanya tujuan yang dikenal */
+/* klik notifikasi: tujuan disimpan dulu, dijalankan setelah data termuat (juga setelah login) */
+let tertunda='';
 function bukaPush(ke){
-  const tujuan={lapor:['Dashboard'],rekon:['Rekonsiliasi'],target:['Kelola','Target'],libur:['Kelola','Hari kerja']}[ke];
-  if(!tujuan)return;
-  tab=tujuan[0];if(tujuan[1])sub=tujuan[1];
-  if(D)render();
+  if(!['lapor','rekon','target','libur'].includes(ke))return;
+  tertunda=ke;if(D)jalankanPush();
+}
+function jalankanPush(){
+  const ke=tertunda;if(!ke||!D?.user)return;tertunda='';
+  if(ke==='lapor'){
+    if(admin())return;
+    const kurang=(D.belum_lapor||[]).filter(x=>!x.hariIni&&!x.perluPengajuan);
+    tab='Laporan';render();
+    if(kurang.length===1)return susulan(kurang[0]);
+    if(kurang.length)dialog('Laporan belum diisi',tbl(['Tanggal','Toko',''],kurang.map(x=>[tg(x.tanggal),esc(toko(x.toko_kode)),on(()=>{$('#d').close();susulan(x)},'Isi','p')])));
+    return;
+  }
+  const [t,s]={rekon:['Rekonsiliasi'],target:['Kelola','Target'],libur:['Kelola','Hari kerja']}[ke];
+  tab=t;if(s)sub=s;render();
 }
 if(pushDidukung){
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.push)bukaPush(e.data.push)});
@@ -44,6 +56,7 @@ if(pushDidukung){
   const renderSebelumPush=render;
   render=function(){
     renderSebelumPush();
+    if(tertunda&&D?.user)setTimeout(jalankanPush);
     if(dicek||!D?.user)return;
     dicek=true;
     const s=simpananPush();
