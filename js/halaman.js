@@ -104,7 +104,7 @@ function kelola(){
     Target:()=>`<div class="bar">${window.pemilihBulan?pemilihBulan(1):''}</div>`+kelolaTarget()+trenTarget(),
     'Aturan toko':kelolaLink,
     'Aturan sales':aturanSales,
-    'Hari kerja':()=>kelolaHariKerja()+panel('Hari libur',PETUNJUK_LIBUR+on(()=>form('Tambah hari libur',[['tanggal','Tanggal','date'],['toko_kode','Berlaku untuk','select','SEMUA',[['SEMUA','Semua toko'],...opsiToko()]],['keterangan','Keterangan']],'libur'),'Tambah','p')+tbl(['Tanggal','Toko','Keterangan',''],D.libur.map(l=>[tg(l.tanggal),esc(toko(l.toko_kode)),esc(l.keterangan),on(()=>kirim('libur',{...l,hapus:true}),'Hapus')])))
+    'Hari kerja':()=>kelolaHariKerja()+panel('Hari libur',PETUNJUK_LIBUR+on(()=>form('Tambah hari libur',[['tanggal','Tanggal','date'],['toko_kode','Berlaku untuk','select','SEMUA',[['SEMUA','Semua toko'],...opsiToko()]],['keterangan','Keterangan']],'libur'),'Tambah','p')+tbl(['Tanggal','Toko','Keterangan',''],D.libur.map(l=>[tg(l.tanggal),esc(toko(l.toko_kode)),esc(l.keterangan),on(()=>{if(confirm(`Hapus hari libur ${tg(l.tanggal)}?`))kirim('libur',{...l,hapus:true})},'Hapus')])))
   };
   if(!isi[sub])sub={'Hari libur':'Hari kerja','Aturan laporan':'Aturan toko'}[sub]||'Toko & Sales';  // nama tab lama yang tersimpan
   const grup={Toko:['Daftar toko','Toko & Sales','Target','Aturan toko'],Sales:['Per sales','Akun','Aturan sales'],'Hari kerja':['Hari kerja']};
@@ -223,6 +223,13 @@ const halaman={
   Rekonsiliasi:['scale-balanced',rekonsiliasi],Kelola:['gear',kelola],
   Log:['clock-rotate-left',halamanLog]
 };
+const angkaLama={};
+function tandaiAngka(){
+  document.querySelectorAll('#m .angka').forEach(a=>{
+    const l=a.querySelector('small')?.textContent.trim(),b=a.querySelector('b');if(!l||!b)return;
+    const k=tab+'|'+l;if(k in angkaLama&&angkaLama[k]!==b.textContent)b.classList.add('berubah');angkaLama[k]=b.textContent;
+  });
+}
 function render(){
   aksi=[];grafik.forEach(g=>g.destroy());grafik=[];
   const tabs=admin()?['Dashboard','Briefing','Rekonsiliasi','Pengajuan','Link','KPI','Kelola','Log']:['Dashboard','Briefing','Laporan','Cek Link','Pengajuan'];
@@ -231,6 +238,7 @@ function render(){
   const menu=tabs.filter(t=>t!=='Log').map(t=>on(()=>{tab=t;$('#h').classList.remove('buka');if(t==='Dashboard'&&rentang.nama)return gantiBulan(D.bulan);render()},`<i class="fa-solid fa-${halaman[t][0]}"></i>${t}${t==='Pengajuan'?`<em class="nb" id="nb" ${perluTindakan()?'':'hidden'}>${perluTindakan()}</em>`:''}`,t===tab?'on':''));
   $('#h').innerHTML=`<b><img src="assets/brand/logo-${document.documentElement.dataset.theme==='dark'?'dark':'light'}.svg" alt="Laporan Sales" width="160" height="36" onerror="this.replaceWith(this.alt)"></b>${menu.slice(0,3).join('')}<div class="lainnya">${menu.slice(3).join('')}</div>${on(()=>$('#h').classList.toggle('buka'),'<i class="fa-solid fa-ellipsis"></i>Lainnya','menu')}`;
   $('#m').innerHTML=halaman[tab][1]();
+  tandaiAngka();
   if($('#bl'))$('#bl').onchange=e=>gantiBulan(e.target.value);
 }
 document.addEventListener('change',e=>{const s=e.target.dataset;

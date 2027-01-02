@@ -88,7 +88,7 @@ async function bagikan(){
     <label>Keterangan<input id="tl" maxlength="60" placeholder="Untuk manajer"></label><label>Berlaku (hari, maks 90)<input id="th" type="number" value="30" min="1" max="90"></label>
     <p>${on(async()=>{try{const x=await call('tautan',{buat:{label:$('#tl').value,hari:$('#th').value}});const u=location.origin+location.pathname+'#lihat='+x.kunci;
       $('#hasil').innerHTML=`<label>Salin sekarang, hanya ditampilkan sekali<input readonly value="${esc(u)}" onfocus="this.select()"></label>`}catch(e){pesan(e.message,1)}},'Buat tautan','p')}</p><div id="hasil"></div>
-    ${tbl(['Keterangan','Berlaku sampai',''],r.daftar.map(x=>[esc(x.label),tg(x.sampai),on(async()=>{await call('tautan',{cabut:x.id});$('#d').close();bagikan()},'Cabut')]))}`);
+    ${tbl(['Keterangan','Berlaku sampai',''],r.daftar.map(x=>[esc(x.label),tg(x.sampai),on(async()=>{if(!confirm(`Cabut tautan "${x.label}"? Yang memegang tautan itu tidak bisa membukanya lagi.`))return;try{await call('tautan',{cabut:x.id});$('#d').close();bagikan()}catch(e){pesan(e.message,1)}},'Cabut')]))}`);
   }catch(e){pesan(e.message,1)}
 }
 const tombolLaporan=()=>lipat('ekspor','Ekspor & bagikan',ik('download'),`${ik('filter')}${on(presentasi,'<i class="fa-solid fa-display"></i> Presentasi')}${on(()=>print(),'<i class="fa-solid fa-print"></i> Cetak')}${['PDF','Excel','CSV'].map(j=>on(()=>ekspor(j),ik('download')+' Export '+j)).join('')}${D.user&&admin()?on(bagikan,'<i class="fa-solid fa-link"></i> Bagikan'):''}`);

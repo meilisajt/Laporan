@@ -20,9 +20,12 @@ function pesan(t,gagal){
   x.className='toast'+(gagal?' beda':'');x.popover='manual';x.setAttribute('role',gagal?'alert':'status');
   x.innerHTML=(proses?'':`<il-state nama="${gagal?'error':'success'}-state"></il-state>`)+`<b>${esc(t)}</b>`;
   x.onclick=()=>x.remove();document.body.append(x);x.showPopover?.();
-  waktuPesan=setTimeout(()=>x.remove(),gagal?5000:3000);
+  waktuPesan=setTimeout(()=>x.remove(),gagal?Math.max(6000,t.length*80):3000);
 }
 let sibuk=0;
+/* hanya aksi baca yang dibatasi waktunya. Aksi simpan tidak diputus, karena server bisa tetap menyimpannya */
+const AKSI_BACA=['data','publik','kinerja','log'];
+let BATAS_BACA=60000;
 async function call(a,data={}){
   if(!['data','publik','kinerja','login','log','logout','gantiPassword','statusSandi','aturPertanyaan','lupaTanya','lupaReset'].includes(a))data={...data,muat:{bulan,...rentang}};
   const el=document.activeElement,tombol=el?.closest?.('form')?.querySelector('button.p')||el?.closest?.('button')||$('#m .isian form button.p');
@@ -31,8 +34,10 @@ async function call(a,data={}){
   $('#load').classList.toggle('diam',!!tombol||!!$('#m .rangka'));
   sibuk++;$('#load').hidden=false;el?.blur?.();
   try{
-    const r=await fetch(api,{method:'POST',body:JSON.stringify({aksi:a,token,data})}).then(x=>x.json())
-      .catch(()=>{throw Error('Tidak bisa terhubung ke server. Periksa koneksi. Kalau sedang menyimpan, cek dulu apakah data sudah masuk sebelum mengulang.')});
+    const henti=new AbortController(),jam=AKSI_BACA.includes(a)?setTimeout(()=>henti.abort(),BATAS_BACA):0;
+    const r=await fetch(api,{method:'POST',body:JSON.stringify({aksi:a,token,data}),signal:henti.signal}).then(x=>x.json())
+      .catch(()=>{throw Error(henti.signal.aborted?'Server terlalu lama menjawab. Coba lagi.':'Tidak bisa terhubung ke server. Periksa koneksi. Kalau sedang menyimpan, cek dulu apakah data sudah masuk sebelum mengulang.')})
+      .finally(()=>clearTimeout(jam));
     if(!r.ok){if(/Sesi habis/.test(r.pesan))keluar();throw Error(r.pesan)}
     if(data.muat){D=r.data.data;bulan=D.bulan;if(!['kirimLaporan','setorVideo'].includes(a))pesan('Tersimpan');return r.data.hasil}
     return r.data;

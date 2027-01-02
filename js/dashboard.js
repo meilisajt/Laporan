@@ -46,10 +46,15 @@ function tanpaGrafik(id,ada){
   return !!p;
 }
 const warnaTema=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const dataGrafik={};
+function gerakGrafik(id,isi){
+  const baru=JSON.stringify(isi),sama=dataGrafik[id]===baru;dataGrafik[id]=baru;
+  return sama||matchMedia('(prefers-reduced-motion:reduce)').matches?false:{duration:parseInt(warnaTema('--motion-data'))||400};
+}
 function batang(id,labels,data,format,datar,klik){
   if(tanpaGrafik(id,data.length))return;
   const g=new Chart($('#'+id),{type:'bar',plugins:[labelBatang],data:{labels,datasets:[{data,backgroundColor:'#bf2025',borderRadius:4,maxBarThickness:datar?22:140}]},
-    options:{indexAxis:datar?'y':'x',animation:false,maintainAspectRatio:false,layout:{padding:datar?{right:60}:{top:22}},
+    options:{indexAxis:datar?'y':'x',animation:gerakGrafik(id,[labels,data]),maintainAspectRatio:false,layout:{padding:datar?{right:60}:{top:22}},
       ...klikGrafik(klik,datar),
       color:warnaTema('--mut'),plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>format(c.raw)}}},
       scales:{[datar?'x':'y']:{beginAtZero:true,display:false},[datar?'y':'x']:{grid:{display:false},ticks:{color:warnaTema('--mut')}}}}});
@@ -64,7 +69,7 @@ function garis(T,klik){
   grafik.push(new Chart($('#g2'),{type:'line',data:{labels:i.map(k=>T.a[k]?tgPendek(T.a[k].t):'+'+(k+1-T.a.length)),datasets:[
       {label:'Periode ini',data:i.map(k=>T.a[k]?.ada?T.a[k].omzet:null),borderColor:'#bf2025',backgroundColor:'#bf202522',fill:true,spanGaps:true},
       {label:'Periode sebelumnya',data:i.map(k=>T.b[k]?.ada?T.b[k].omzet:null),borderColor:'#9aa0ab',borderDash:[5,4],spanGaps:true}]},
-    options:{animation:false,maintainAspectRatio:false,...klikGrafik(klik),
+    options:{animation:gerakGrafik('g2',[T.a,T.b]),maintainAspectRatio:false,...klikGrafik(klik),
       plugins:{legend:{labels:{color:warnaTema('--mut')}},tooltip:{callbacks:{label:c=>(c.datasetIndex?T.b:T.a)[c.dataIndex]?`${tg((c.datasetIndex?T.b:T.a)[c.dataIndex].t)}: ${rp(c.raw)}`:''}}},
       scales:{y:{beginAtZero:true,grid:{color:warnaTema('--line')},ticks:{color:warnaTema('--mut'),callback:v=>jt(v)}},x:{grid:{display:false},ticks:{color:warnaTema('--mut')}}}}}));
 }

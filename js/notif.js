@@ -65,6 +65,7 @@ kotak.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;e.stopPropag
   else if(n==='semuaBaca')simpan('b',tampil());
   else if(n==='semuaHapus'){if(confirm('Hapus semua notifikasi yang tampil?'))simpan('h',tampil())}
   else{const x=semua().find(y=>y.id===v);if(!x)return;buka=false;simpan('b',[v]);x.ke()}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&buka){buka=false;gambar();kotak.querySelector('.lonceng')?.focus()}});
 /* fetch langsung supaya tidak memunculkan layar "Memproses" */
 async function ambil(){
   if(!token||!D?.user)return;terakhir=Date.now();
