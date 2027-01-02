@@ -76,6 +76,7 @@ document.addEventListener('paste',e=>{if(e.target.dataset.rp===undefined)return;
   e.target.value=ribuan(e.clipboardData.getData('text').replace(/rp\.?|idr|\s/gi,'').replace(/,-$/,'').replace(/[.,]\d{1,2}$/,''))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)aksi[b.dataset.a]()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('td[data-a],div[data-a]'))aksi[e.target.dataset.a]()});
+addEventListener('offline',()=>pesan('Tidak ada koneksi. Jangan tutup halaman, kirim lagi setelah tersambung.',1));
 const opsiToko=()=>D.toko.map(t=>[t.toko_kode,t.nama_toko]);
 const ik=n=>`<i class="ai ai-${n}" aria-hidden="true"></i>`;
 const svg=d=>`<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -169,6 +170,8 @@ function lapor(k,t){
   fm.link_video.closest('fieldset').insertAdjacentHTML('beforeend',`<div class="penuh"><small>Video tercatat pada hari dikirim (${tg(hariIni)}), bukan mengikuti tanggal data.${video.length?' Sudah disetor hari ini: '+video.map((x,i)=>link(x.link,'Video '+(i+1))).join(' · '):''}</small></div>`);
   const tombol=fm.querySelector('button.p');
   tombol.insertAdjacentHTML('afterend','<small class="penuh" id="ket" role="status"></small>');
+  // tombol dan status draft satu blok, supaya bisa menempel di bawah layar HP
+  const simpan=document.createElement('div');simpan.className='simpan penuh';tombol.before(simpan);simpan.append(tombol,$('#ket'));
   const atur=(tersimpan=true)=>{const m=mode();
     fm.noValidate=m==='video';tombol.disabled=m==='terkirim';
     tombol.textContent=m==='video'?'Kirim video':m==='terkirim'?'Sudah terkirim':l.toko_kode&&fm.tanggal_data.value===t?'Kirim perubahan':'Kirim laporan';

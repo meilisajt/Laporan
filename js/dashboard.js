@@ -118,6 +118,34 @@ const kpiSel=(t,jenis)=>{const x=t[jenis];return x.persen===null?sel(()=>detailK
   :sel(()=>detailKpi(t.k,jenis),`${x.n*x.per}/${x.dari*x.per} ${x.capai?'Achieved':'Belum'}`,x.capai?'capai':'belum')};
 const namaToko=k=>sel(()=>detailToko(k),`<b class="garisbawah">${esc(toko(k))}</b>`);
 const tabel=(kepala,isi)=>`<div class="c w"><table><tr>${kepala.map(k=>`<th>${k}</th>`).join('')}</tr>${isi.join('')}</table></div>`;
+/* Aturan sederhana, satu baris per toko. Ambang turun 10% boleh diubah di sini */
+const AMBANG_TURUN=0.1;
+function daftarPerhatian(A,R,ym,belum){
+  const bulanIni=A.hari.startsWith(ym);
+  if(ym>A.hari.slice(0,7))return [];
+  return R.toko.map(t=>{
+    const alasan=[],kosong=belum.filter(b=>b.toko_kode===t.k).length;
+    if(kosong)alasan.push(`${kosong} hari belum lapor. Lengkapi dulu.`);
+    let kurang=0;
+    if(t.target&&bulanIni){
+      // prorata hari kerja sampai kemarin, sama dengan cara hitung KPI di server
+      const semua=KPI.kerja(A,t.k,ym+'-01',KPI.akhirBulan(ym)),lewat=semua.filter(d=>d<A.hari).length;
+      kurang=lewat?Math.round(t.target*lewat/semua.length-(t.omzet||0)):0;
+      if(kurang>0)alasan.push(`Di bawah laju target ${rp(kurang)} (${lewat} dari ${semua.length} hari kerja).`);
+    }else if(t.target&&t.sisa){kurang=t.sisa;alasan.push(`Target tidak tercapai, kurang ${rp(t.sisa)}.`)}
+    // hari yang belum dilaporkan bukan penjualan nol, jadi tren tidak dinilai
+    const T=KPI.tren(A,[t.k],ym,0);
+    if(!kosong&&T.tumbuh!==null&&T.tumbuh<=-AMBANG_TURUN)alasan.push(`Input sales turun ${pc(-T.tumbuh)} (${rp(T.totalLalu)} ke ${rp(T.total)}, ${T.n} hari pertama vs bulan lalu).`);
+    return {k:t.k,alasan,kosong,kurang};
+  }).filter(x=>x.alasan.length).sort((a,b)=>b.kosong-a.kosong||b.kurang-a.kurang);
+}
+function panelPerhatian(list,daftarBelum,jumlahBelum){
+  const baris=x=>`<p>${on(()=>detailToko(x.k),esc(toko(x.k)),'angka-link')}<br><small>${x.alasan.join(' ')}</small></p>`;
+  return `<div class="c" style="margin-bottom:14px"><h2>Perlu perhatian <small>(${list.length} toko)</small></h2>
+  ${list.length?list.slice(0,5).map(baris).join(''):'<p><small>Tidak ada toko yang kena aturan ini: belum lapor, di bawah target, atau turun 10% lebih.</small></p>'}
+  ${list.length>5?on(()=>dialog('Perlu perhatian',list.map(baris).join('')),`Lihat semua ${list.length} toko`):''}
+  ${jumlahBelum?on(daftarBelum,jumlahBelum+' hari belum lapor'):''}</div>`;
+}
 function dashboard(){
   const M=model(),{R,w,ym,ids}=M,A=D.analitik,n=R.toko.length;
   const kartuD=(label,nilai,ket,f)=>angka(label,nilai,ket?`<small>${ket}</small>`:'',f);
@@ -149,7 +177,7 @@ function dashboard(){
   const tren=`<h2 class="seksi">Tren laporan sales harian</h2>
   <div class="g">${angka('Periode ini',jt(T.total),`<small>${T.n} hari pertama, ${rentangTeks(T.a)}</small>`,()=>dialog('Input sales periode ini',tabelHarian(ids,T.kini.dari,T.kini.sampai)))}
   ${angka('Periode sebelumnya',T.totalLalu===null?'-':jt(T.totalLalu),`<small>${T.totalLalu===null?'Pembanding belum tersedia':T.n+' hari pertama, '+rentangTeks(T.b)}</small>`,()=>dialog('Input sales periode sebelumnya',tabelHarian(ids,T.dulu.dari,T.dulu.sampai)))}
-  ${angka('Perubahan',T.tumbuh===null?'-':`<span class="${T.tumbuh<0?'beda':'ok'}">${T.tumbuh<0?ik('trending-down'):ik('trending-up')} ${pc(Math.abs(T.tumbuh))}</span>`,'<small>Dibanding sama panjang, sampai kemarin</small>',()=>dialog('Perbandingan per hari',tbl(['Tanggal','Omzet','Pembanding','Omzet lalu','Selisih'],T.a.slice(0,T.n).map((x,i)=>[tg(x.t),rp(x.omzet),tg(T.b[i].t),rp(T.b[i].omzet),rp(x.omzet-T.b[i].omzet)]))))}</div>
+  ${angka('Perubahan',T.tumbuh===null?'-':`<span class="${T.tumbuh<0?'beda':'ok'}">${T.tumbuh<0?ik('trending-down'):ik('trending-up')} ${pc(Math.abs(T.tumbuh))}</span>`,`<small>${T.tumbuh===null?'':(T.total<T.totalLalu?'Turun ':'Naik ')+rp(Math.abs(T.total-T.totalLalu))+'. '}Dibanding sama panjang, sampai kemarin</small>`,()=>dialog('Perbandingan per hari',tbl(['Tanggal','Omzet','Pembanding','Omzet lalu','Selisih'],T.a.slice(0,T.n).map((x,i)=>[tg(x.t),rp(x.omzet),tg(T.b[i].t),rp(T.b[i].omzet),rp(x.omzet-T.b[i].omzet)]))))}</div>
   <div class="c"><h2>Periode ini (merah) dan sebelumnya (abu-abu) <small>dari input sales</small></h2><div class="ch"><canvas id="g2"></canvas></div></div>`;
   const tombol=(v,l)=>on(()=>{mode=v;render()},l,mode===v?'on':'');
   const perBrand=w?'':tabelBrand(R);
@@ -170,6 +198,7 @@ function dashboard(){
     ['Biaya iklan',jt(R.iklan),'Input sales','Jumlah biaya iklan semua laporan sales pada periode ini',rinciKartu('Biaya iklan')],
     ['ROAS',R.roas===null?'-':R.roas.toLocaleString('id-ID',{maximumFractionDigits:1}),R.roas===null?'Belum bisa dihitung':jt(R.omzet)+' ÷ iklan '+jt(R.iklanTutup),'Pencapaian ÷ biaya iklan',()=>detailRoas(M)]
   ].filter((x,i)=>!isMono()||i<1||i>3).map(([l,v,k,h,f])=>kartuD(l,v,k,f).replace('<button ',`<button title="${h}" `)).join('')}</div>
+  ${D.user&&!w?panelPerhatian(daftarPerhatian(A,R,ym,belum),daftarBelum,belum.length):belum.length?`<p>${on(daftarBelum,belum.length+' hari belum lapor','angka-link')}</p>`:''}
   <details class="info"><summary title="Klik untuk membuka rumus"><b>Angka ini dihitung dari mana?</b></summary><ul>
   <li><b>${namaKelompok()}</b> = pencapaian ${uang(R.omzet)}: angka admin per minggu, input sales bila admin belum mengisi.</li>
   ${isMono()?'':`<li><b>JETE</b> ${R.jete===null?'belum ada minggu yang lengkap':`= ${rp(R.jete)}; <b>non-JETE</b> = ${rp(R.jete+R.nonJete)} − ${rp(R.jete)} = ${rp(R.nonJete)}; <b>porsi</b> = ${pc(R.porsiJete)}`}. Hanya minggu yang All Brand dan JETE-nya terisi.</li>`}
@@ -180,7 +209,6 @@ function dashboard(){
   <li><b>Tren</b> = (periode ini − sebelumnya) ÷ sebelumnya, dari input sales, sama panjang sampai kemarin.</li>
 </ul></details>
   <p class="catatan">Klik kartu, grafik, atau isi tabel untuk melihat rincian.</p>
-  ${belum.length?`<p>${on(daftarBelum,belum.length+' hari belum lapor','angka-link')}</p>`:''}
   <div class="c"><h2>${w?'Omzet bersih harian <small>(dari input sales, bukan rekonsiliasi)</small>':'Omzet bersih per minggu <small>(admin, atau input sales)</small>'}</h2><div class="ch"><canvas id="g1"></canvas></div></div>
   ${perBrand}
   <h2 class="seksi">${w?'Toko minggu ini':'Capaian per toko'}</h2>${utama}
