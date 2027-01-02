@@ -253,7 +253,7 @@ function susulan(b){
   if(admin()||!b.perluPengajuan||ok)return lapor(b.toko_kode,b.tanggal);
   popupLewat(b.toko_kode,b.tanggal);
 }
-const jml=(a,k)=>a.reduce((t,x)=>t+Number(x[k]),0), bagi=(a,b)=>b?a/b:0, pc=x=>(x*100).toFixed(1)+'%';
+const jml=(a,k)=>a.reduce((t,x)=>t+Number(x[k]),0), bagi=(a,b)=>b?a/b:0, pc=x=>(x*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
 function rinci(judul,rows){
   $('#d').innerHTML=`<h2>${esc(judul)}</h2>${tbl(['Tanggal','Toko','Omzet bersih','Order','Penginput'],rows.map(l=>[tg(l.tanggal_data),esc(toko(l.toko_kode)),rb(l.omset_kotor-l.pesanan_batal),rb(l.jumlah_order),esc(l.diinput_oleh)]))}<button onclick="$('#d').close()">Tutup</button>`;
   $('#d').showModal();
