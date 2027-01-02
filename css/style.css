@@ -326,3 +326,21 @@ button.p.sibuk::after{border-color:#fff;border-top-color:transparent}
 /* presentasi dan cetak: tombol mengambang tidak ikut */
 body.pres #ntf{display:none}
 @media print{#ntf,#set{display:none!important}}
+
+/* pusat notifikasi */
+#ntf [hidden]{display:none!important}
+#ntf div.panel{display:flex;flex-direction:column;gap:8px;overflow:hidden;animation:in var(--motion-panel) var(--ease-standard)}
+#ntf .kepala{display:flex;align-items:baseline;gap:8px}#ntf .kepala h2{margin:0;font-size:18px}#ntf .kepala small{color:var(--mut);flex:1}
+#ntf .tutup{display:none}
+#ntf .panel .bar{margin:0;display:flex;flex-wrap:wrap;gap:6px}
+#ntf .saringan button{min-height:36px;padding:6px 10px}#ntf .saringan .on{border-color:var(--red);box-shadow:inset 0 -3px 0 var(--red)}
+#ntf .massal button{flex:1;min-height:36px;font-size:13px}#ntf button:disabled{opacity:.5;cursor:default}
+#ntf button:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+#ntf .kabar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:13px}
+#ntf .kabar.beda{border:1px solid var(--red)}
+#ntf .daftar{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+#ntf .item{align-items:flex-start}#ntf .isi{min-width:0;overflow-wrap:anywhere}#ntf .isi b{display:block}#ntf .item:not(.baru) .isi b{font-weight:500}
+#ntf .tanda{display:inline-block;font-size:11px;font-weight:700;color:var(--red);border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-bottom:2px}
+#ntf .aksi{flex:none;width:44px;height:44px;padding:0}
+@media(max-width:767px){#ntf .tutup{display:block;min-height:44px}#ntf .saringan button,#ntf .massal button{min-height:44px}}
+@media(max-height:500px){#ntf div.panel{overflow:auto}#ntf .daftar{flex:none;overflow:visible}}
