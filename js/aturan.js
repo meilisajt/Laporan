@@ -10,8 +10,8 @@ function kelolaLink(){
   const ulang=n=>n>1?n+' hari':'Tidak boleh';
   const ini=D.analitik.hari.slice(0,7),depan=KPI.geser(KPI.akhirBulan(ini),1).slice(0,7);
   const isian=x=>[['video','Video per hari kerja','number',x.video],['flash','Flash sale per hari kerja (0–3)','number',x.flash],['masaVideo','Link video boleh diulang (hari, 1 = tidak boleh)','number',x.masaVideo],['masa','Link flash sale boleh diulang (hari, 1 = tidak boleh)','number',x.masa],['sama','Video dan flash sale boleh sama','select',x.sama,YT]];
-  const jadwal=(t,x)=>form('Jadwal baru '+t.nama_toko,[['mulai','Berlaku mulai bulan','month',depan],...isian(x)],'aturLink',{bagian:'toko',toko_kode:t.toko_kode});
-  const ubah=(t,m,x)=>form('Ubah aturan '+t.nama_toko+', '+namaBulan(m),isian(x),'aturLink',{bagian:'toko',toko_kode:t.toko_kode,mulai:m});
+  const jadwal=(t,x)=>form('Jadwal baru '+esc(t.nama_toko),[['mulai','Berlaku mulai bulan','month',depan],...isian(x)],'aturLink',{bagian:'toko',toko_kode:t.toko_kode});
+  const ubah=(t,m,x)=>form('Ubah aturan '+esc(t.nama_toko)+', '+namaBulan(m),isian(x),'aturLink',{bagian:'toko',toko_kode:t.toko_kode,mulai:m});
   const hapus=(t,m)=>{if(confirm(`Hapus aturan ${namaBulan(m)} untuk ${t.nama_toko}?`))kirimAturan('aturLink',{bagian:'toko',toko_kode:t.toko_kode,mulai:m,hapus:true})};
   const pakai=x=>x.masaVideo>1||x.masa>1||x.sama==='YA'?`Video: ${ulang(x.masaVideo)}, flash sale: ${ulang(x.masa)}, boleh sama: ${yt(x.sama==='YA')}`:'Tidak boleh';
   const toko_=panel('Aturan per toko','<p><small>Ketuk nama toko untuk melihat jadwal dan riwayat.</small></p>'+D.toko.map(t=>{

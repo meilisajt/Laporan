@@ -82,10 +82,10 @@ function tabelHarian(ids,dari,sampai){
 /* rincian satu toko: angka bulan, per minggu, lalu input per hari */
 function detailToko(k){
   const ym=ymAktif(),t=KPI.toko(D.analitik,k,ym);
-  dialog(`${esc(toko(k))} · ${namaBulan(ym)}`,statistik([['Target',t.target?rp(t.target):'Belum diisi'],['Pencapaian',rp(t.omzet||0)],['Target (%)',persen(t.persen)],['Sisa target',sisaTeks(t)]])
+  dialog(`${esc(toko(k))} · ${namaBulan(ym)}`,statistik([['Target',t.target?rp(t.target):'Belum diisi'],['Pencapaian',uang(t.omzet)],['Target (%)',persen(t.persen)],['Sisa target',sisaTeks(t)]])
     +'<h3>Per minggu</h3>'+(tokoMono(cariToko(k))
-      ?tbl(['Minggu','Angka admin','Input sales','Dipakai'],t.minggu.map(m=>[`${m.w} (${+m.dari.slice(8)}-${+m.sampai.slice(8)})`,uang(m.admin),rp(m.sales),sumber(m)]))
-      :tbl(['Minggu','All Brand','JETE','Non-JETE','Input sales','Dipakai'],t.minggu.map(m=>[`${m.w} (${+m.dari.slice(8)}-${+m.sampai.slice(8)})`,uang(m.admin),uang(m.jete),uang(m.admin===null||m.jete===null?null:m.admin-m.jete),rp(m.sales),sumber(m)])))
+      ?tbl(['Minggu','Angka admin','Input sales','Dipakai'],t.minggu.map(m=>[`${m.w} (${+m.dari.slice(8)}-${+m.sampai.slice(8)})`,uang(m.admin),m.lapor?rp(m.sales):'-',sumber(m)]))
+      :tbl(['Minggu','All Brand','JETE','Non-JETE','Input sales','Dipakai'],t.minggu.map(m=>[`${m.w} (${+m.dari.slice(8)}-${+m.sampai.slice(8)})`,uang(m.admin),uang(m.jete),uang(m.admin===null||m.jete===null?null:m.admin-m.jete),m.lapor?rp(m.sales):'-',sumber(m)])))
     +'<h3>Input sales per hari</h3>'+tabelHarian([k],ym+'-01',KPI.akhirBulan(ym)));
 }
 function detailKpi(k,jenis){
@@ -149,7 +149,7 @@ function panelPerhatian(list,daftarBelum,jumlahBelum){
 function dashboard(){
   const M=model(),{R,w,ym,ids}=M,A=D.analitik,n=R.toko.length;
   const kartuD=(label,nilai,ket,f)=>angka(label,nilai,ket?`<small>${ket}</small>`:'',f);
-  const rinciKartu=judul=>()=>detailRentang(judul+' · '+M.periode,ids,R.dari,R.sampai);
+  const rinciKartu=judul=>()=>detailRentang(esc(judul)+' · '+M.periode,ids,R.dari,R.sampai);
   const T=KPI.tren(A,ids,ym,w);
   const belum=D.user?D.belum_lapor.filter(b=>ids.includes(b.toko_kode)&&b.tanggal.startsWith(ym)&&!b.hariIni):[];
   const daftarBelum=()=>dialog('Belum lapor',tbl(['Tanggal','Toko',''],belum.map(b=>[tg(b.tanggal),esc(toko(b.toko_kode)),admin()?'':on(()=>{$('#d').close();susulan(b)},'Isi / ajukan','p')])));
@@ -158,7 +158,7 @@ function dashboard(){
     ?tabel(['#','Toko','Omzet bersih minggu ini','Kontribusi'],R.toko.map((t,i)=>{const v=M.nilai(t),d=()=>detailToko(t.k);
         return `<tr>${sel(d,i+1)}${namaToko(t.k)}${sel(d,v===null?'-':rp(v))}${sel(d,v===null||!grand?'-':(v/grand*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%')}</tr>`}))
     :tabel(['#','Toko','Target','Pencapaian','Target (%)','Sisa target','Video','Flash sale'],R.toko.map((t,i)=>{const d=()=>detailToko(t.k);
-        return `<tr>${sel(d,i+1)}${namaToko(t.k)}${sel(d,t.target?rp(t.target):'Belum diisi')}${sel(d,rp(t.omzet||0))}${sel(d,persen(t.persen))}${sel(d,sisaTeks(t))}${kpiSel(t,'video')}${kpiSel(t,'flash')}</tr>`}));
+        return `<tr>${sel(d,i+1)}${namaToko(t.k)}${sel(d,t.target?rp(t.target):'Belum diisi')}${sel(d,uang(t.omzet))}${sel(d,persen(t.persen))}${sel(d,sisaTeks(t))}${kpiSel(t,'video')}${kpiSel(t,'flash')}</tr>`}));
   let mingguan='';
   if(w){
     const baris=R.toko.map(t=>({t,m:t.minggu[w-1],s:KPI.setelahMinggu(A,t,ym,w)}));
@@ -181,7 +181,7 @@ function dashboard(){
   <div class="c"><h2>Periode ini (merah) dan sebelumnya (abu-abu) <small>dari input sales</small></h2><div class="ch"><canvas id="g2"></canvas></div></div>`;
   const tombol=(v,l)=>on(()=>{mode=v;render()},l,mode===v?'on':'');
   const perBrand=w?'':tabelBrand(R);
-  return `<h1>${M.judul}</h1><small>${esc(saring.toko&&ids.length===1?toko(ids[0]):'Semua toko')} · ${M.periode}${D.user?'':' · hanya lihat'}</small>
+  return `<h1>${esc(M.judul)}</h1><small>${esc(saring.toko&&ids.length===1?toko(ids[0]):'Semua toko')} · ${M.periode}${D.user?'':' · hanya lihat'}</small>
   ${D.user&&perluTindakan()?`<div class="c ingat">${perluTindakan()} pengajuan ${admin()?'menunggu keputusan':'disetujui dan belum diisi'}. ${on(()=>{tab='Pengajuan';render()},'Buka','p')}</div>`:''}
   ${pilihKelompok()}
   <div class="bar saring">${tombol('bulan','Bulanan')}${tombol('minggu','Mingguan')}<input type="month" id="bl" value="${ym}" aria-label="Bulan">
@@ -189,7 +189,7 @@ function dashboard(){
   ${w?KPI.minggu(ym).map(m=>on(()=>{mingguKe=m.w;render()},'Minggu '+m.w,m.w===w?'on':'')).join(''):''}</div>
   ${tombolLaporan()}
   <div class="g" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">${[
-    [isMono()?'Omzet '+(brandPilih||'Monobrand'):'Omzet All Brand',R.omzet===null?'-':jt(R.omzet),M.tertutup?`Admin ${M.tertutup} dari ${n} toko, sisanya input sales`:'Dari input sales','Angka admin; minggu yang belum diisi memakai input sales',rinciKartu('Omzet '+namaKelompok())],
+    [isMono()?'Omzet '+esc(brandPilih||'Monobrand'):'Omzet All Brand',R.omzet===null?'-':jt(R.omzet),M.tertutup?`Admin ${M.tertutup} dari ${n} toko, sisanya input sales`:'Dari input sales','Angka admin; minggu yang belum diisi memakai input sales',rinciKartu('Omzet '+namaKelompok())],
     ['Omzet JETE',R.jete===null?'-':jt(R.jete),`${R.mingguJete} dari ${R.mingguTutup} isian minggu-toko lengkap`,'Jumlah isian JETE per minggu per toko',()=>detailJete(M)],
     ['Omzet non-JETE',R.nonJete===null?'-':jt(R.nonJete),'All Brand − JETE','All Brand − JETE, dari minggu yang keduanya terisi',()=>detailJete(M)],
     ['Porsi JETE',R.porsiJete===null?'-':pc(R.porsiJete),'JETE ÷ All Brand','JETE ÷ All Brand, dari minggu yang keduanya terisi',()=>detailJete(M)],
@@ -200,7 +200,7 @@ function dashboard(){
   ].filter((x,i)=>!isMono()||i<1||i>3).map(([l,v,k,h,f])=>kartuD(l,v,k,f).replace('<button ',`<button title="${h}" `)).join('')}</div>
   ${D.user&&!w?panelPerhatian(daftarPerhatian(A,R,ym,belum),daftarBelum,belum.length):belum.length?`<p>${on(daftarBelum,belum.length+' hari belum lapor','angka-link')}</p>`:''}
   <details class="info"><summary title="Klik untuk membuka rumus"><b>Angka ini dihitung dari mana?</b></summary><ul>
-  <li><b>${namaKelompok()}</b> = pencapaian ${uang(R.omzet)}: angka admin per minggu, input sales bila admin belum mengisi.</li>
+  <li><b>${esc(namaKelompok())}</b> = pencapaian ${uang(R.omzet)}: angka admin per minggu, input sales bila admin belum mengisi.</li>
   ${isMono()?'':`<li><b>JETE</b> ${R.jete===null?'belum ada minggu yang lengkap':`= ${rp(R.jete)}; <b>non-JETE</b> = ${rp(R.jete+R.nonJete)} − ${rp(R.jete)} = ${rp(R.nonJete)}; <b>porsi</b> = ${pc(R.porsiJete)}`}. Hanya minggu yang All Brand dan JETE-nya terisi.</li>`}
   <li><b>Target sebulan</b>: ${isMono()?rp(R.target):`All Brand ${rp(R.target)} = JETE ${rp(R.targetJete)} + non-JETE ${rp(R.targetNon)}`}.</li>
   <li><b>Order, pengunjung, biaya iklan</b> = jumlah laporan sales pada periode ini.</li>
@@ -227,7 +227,7 @@ function targetHarian(t,hari){
 function pesanSales(t,hari){
   const ym=hari.slice(0,7),b=[`Pagi! Briefing ${toko(t.k)}, ${tg(hari)}`];
   if(!t.target)return b.concat('Target bulan ini belum diisi.').join('\n');
-  return b.concat(`Target ${namaBulan(ym)}: ${rp(t.target)}`,`Pencapaian: ${rp(t.omzet||0)} (${persen(t.persen)})`,
+  return b.concat(`Target ${namaBulan(ym)}: ${rp(t.target)}`,`Pencapaian: ${uang(t.omzet)}${t.persen===null?'':` (${persen(t.persen)})`}`,
     t.sisa?`Sisa target: ${rp(t.sisa)}\n${targetHarian(t,hari)}`:`Target tercapai${t.lebih?', lebih '+rp(t.lebih):''}.`).join('\n');
 }
 async function salin(teks){
@@ -246,7 +246,7 @@ function briefing(){
     <p>${t.tutup.length?`<span class="tag">Data admin: minggu ${t.tutup.join(', ')}</span>`:'<span class="tag abu">Data input sales</span>'}</p>
     ${baris('Target bulan ini',t.target?rp(t.target):'Belum diisi','target')}
     <div class="pg"><i style="width:${Math.min(100,(t.persen||0)*100)}%"></i></div><small>${persen(t.persen)}</small>
-    ${baris('Pencapaian',rp(t.omzet||0))}${baris('Sisa target',sisaTeks(t),'sisa')}
+    ${baris('Pencapaian',uang(t.omzet))}${baris('Sisa target',sisaTeks(t),'sisa')}
     ${t.target&&t.sisa?baris('Target harian',t.sisaHari?rp(t.perHari):'Tidak ada sisa hari kerja'):''}
     <p>${cta(t)}</p></div>`).join('')}</div>`;
 }

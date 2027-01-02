@@ -34,12 +34,12 @@ function toko(A,k,ym){
     const a=A.admin.find(x=>x.k===k&&x.bulan===ym&&x.periode==='M'+m.w),r=baris(A,k,m.dari,m.sampai),sales=jml(r,net);
     const admin=a?a.angka:null;
     const j=(A.jeteMinggu||[]).find(x=>x.k===k&&x.bulan===ym&&x.periode==='M'+m.w),jete=j?j.angka:null;
-    return {...m,admin,jete,sales,capai:admin!==null?admin:r.length?sales:null,selisih:admin===null?null:admin-sales,hariKerja:kerja(A,k,m.dari,m.sampai).length,iklan:jml(r,l=>l.iklan)};
+    return {...m,admin,jete,sales,capai:admin!==null?admin:r.length?sales:null,selisih:admin===null?null:admin-sales,lapor:r.length,hariKerja:kerja(A,k,m.dari,m.sampai).length,iklan:jml(r,l=>l.iklan)};
   });
   const tutup=mg.filter(m=>m.admin!==null),isi=mg.filter(m=>m.capai!==null),omzet=isi.length?jml(isi,m=>m.capai):null;
     const sisa=target?Math.max(0,target-(omzet||0)):null;
   const sisaHari=A.hari>akhir?0:kerja(A,k,A.hari>awal?A.hari:awal,akhir).length;
-  return {k,target,targetJete,targetNon,...porsi(mg),minggu:mg,omzet,persen:target?(omzet||0)/target:null,sisa,lebih:target?Math.max(0,(omzet||0)-target):0,sisaHari,
+  return {k,target,targetJete,targetNon,...porsi(mg),minggu:mg,omzet,persen:target&&omzet!==null?omzet/target:null,sisa,lebih:target?Math.max(0,(omzet||0)-target):0,sisaHari,
     perHari:sisa!==null&&sisaHari?Math.ceil(sisa/sisaHari):null,
     selisih:tutup.length?jml(tutup,m=>m.selisih):null,
     tutup:tutup.map(m=>m.w),video:capaiKpi(A,k,A.video,ym,'video'),flash:capaiKpi(A,k,A.flash,ym,'flash')};
@@ -50,7 +50,7 @@ function setelahMinggu(A,t,ym,w){
   const sisa=t.target?Math.max(0,t.target-omzet):null;
   let depan=null;
   if(sisa!==null&&w<4){const x=t.minggu[w],h=kerja(A,t.k,x.dari,akhirBulan(ym)).length;depan=h?Math.ceil(sisa/h*x.hariKerja):null}
-  return {persen:t.target?omzet/t.target:null,sisa,lebih:t.target?Math.max(0,omzet-t.target):0,depan};
+  return {persen:t.target&&sd.length?omzet/t.target:null,sisa,lebih:t.target?Math.max(0,omzet-t.target):0,depan};
 }
 /* w kosong = sebulan, w 1-4 = satu minggu */
 function ringkas(A,ids,ym,w){

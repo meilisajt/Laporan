@@ -99,7 +99,9 @@ function pilihToko(t){
 }
 /* lewat batas isi = harus lewat pengajuan, kecuali admin atau sudah disetujui */
 const ajuanSaya=(k,t,status)=>D.pengajuan.some(p=>p.status===status&&p.toko_kode===k&&p.tanggal_data===t&&p.pemohon===D.user.username);
-const lewatBatas=(k,t)=>!admin()&&!!D.batas?.[k]&&t<D.batas[k]&&!ajuanSaya(k,t,'DISETUJUI');
+/* pengajuan yang disetujui hanya berlaku sekali: yang sudah terisi tidak membuka form lagi */
+const izinSusulan=(k,t)=>D.pengajuan.some(p=>p.status==='DISETUJUI'&&!p.terisi&&p.toko_kode===k&&p.tanggal_data===t&&p.pemohon===D.user.username);
+const lewatBatas=(k,t)=>!admin()&&!!D.batas?.[k]&&t<D.batas[k]&&!izinSusulan(k,t);
 function popupLewat(k,t){
   dialog('Sudah lewat batas pengisian',`<p>Laporan <b>${esc(toko(k))}</b> tanggal <b>${tg(t)}</b> sudah lewat batas.</p>${ajuanSaya(k,t,'MENUNGGU')?'<p>Pengajuannya sudah dikirim dan menunggu keputusan admin.</p>'
     :`<p>Buat pengajuan ke admin dulu. Toko dan tanggal sudah terisi.</p><p>${on(()=>{$('#d').close();ajukan(k,t)},'Buat pengajuan','p')}</p>`}`);
@@ -242,7 +244,7 @@ function panelLapor(s){
   ${bagian(ik('info')+'Panduan pengisian','<ul class="tips"><li>Pesanan batal tidak boleh melebihi omset kotor.</li><li>Jumlah order tidak boleh melebihi pengunjung.</li><li>Link dalam satu laporan harus berbeda. Link yang diulang melewati batas aturan toko akan ditolak.</li><li>Isian otomatis tersimpan sebagai draft di perangkat ini sampai dikirim.</li></ul>')}</aside>`;
 }
 function susulan(b){
-  const ok=D.pengajuan.some(p=>p.status==='DISETUJUI'&&p.toko_kode===b.toko_kode&&p.tanggal_data===b.tanggal&&p.pemohon===D.user.username);
+  const ok=izinSusulan(b.toko_kode,b.tanggal);
   if(admin()||!b.perluPengajuan||ok)return lapor(b.toko_kode,b.tanggal);
   popupLewat(b.toko_kode,b.tanggal);
 }

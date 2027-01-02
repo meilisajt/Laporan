@@ -39,7 +39,7 @@ function gambarGrafik(g){
   const url=c.toDataURL('image/png');chart.destroy();return url;
 }
 function csv(S){
-  const q=v=>{let s=String(v??'');if(typeof v==='string'&&/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const q=v=>{let s=String(v??'');if(typeof v==='string'&&/^[=+\-@]/.test(s))s="'"+s;if(typeof v==='number'&&!Number.isInteger(v))s=String(Math.round(v*1e4)/1e4).replace('.',',');return '"'+s.replace(/"/g,'""')+'"'};
   return [['Periode',S.periode],['Filter',S.filter],['Dibuat',S.dibuat],...S.tabel.flatMap(t=>[[],[t.judul],t.kolom,...t.baris.map(r=>t.kolom.map((_,i)=>r[i]))])].map(r=>r.map(q).join(';')).join('\r\n');
 }
 async function excel(S){

@@ -32,9 +32,9 @@ document.addEventListener('click',e=>{
 function tabelBrand(R){
   if(!isMono()||brandPilih)return '';
   const baris=daftarBrand().map(b=>{
-    const t=R.toko.filter(x=>cariToko(x.k)?.brand===b),target=jml(t,'target'),omzet=t.reduce((a,x)=>a+(x.omzet||0),0);
+    const t=R.toko.filter(x=>cariToko(x.k)?.brand===b),target=jml(t,'target'),omzet=t.some(x=>x.omzet!==null)?t.reduce((a,x)=>a+(x.omzet||0),0):null;
     return {b,n:t.length,target,omzet};
   }).filter(x=>x.n).sort((a,b)=>b.omzet-a.omzet);
   return '<h2 class="seksi">Capaian per brand</h2><div class="c">'+tbl(['Brand','Jumlah toko','Target','Pencapaian','Target (%)','Sisa target'],baris.map(x=>
-    [on(()=>{brandPilih=x.b;saring.toko='';render()},esc(x.b),'angka-link'),x.n,x.target?rp(x.target):'Belum diisi',rp(x.omzet),x.target?persen(x.omzet/x.target):'-',x.target?(x.omzet>=x.target?'<span class="ok">Tercapai</span>':rp(x.target-x.omzet)):'-']))+'</div>';
+    [on(()=>{brandPilih=x.b;saring.toko='';render()},esc(x.b),'angka-link'),x.n,x.target?rp(x.target):'Belum diisi',uang(x.omzet),x.target&&x.omzet!==null?persen(x.omzet/x.target):'-',x.target?(x.omzet>=x.target?'<span class="ok">Tercapai</span>':rp(x.target-x.omzet)):'-']))+'</div>';
 }
